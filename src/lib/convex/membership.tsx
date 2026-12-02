@@ -66,6 +66,12 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
   return <MembershipContext.Provider value={value}>{children}</MembershipContext.Provider>;
 }
 
+/** Offline demo build: no backend, so no account and no membership (school queries stay skipped or pending). */
+const OFFLINE_MEMBERSHIP: Ctx = { me: null, activeMembershipId: null, setActiveMembershipId: () => {} };
+export function OfflineMembershipProvider({ children }: { children: ReactNode }) {
+  return <MembershipContext.Provider value={OFFLINE_MEMBERSHIP}>{children}</MembershipContext.Provider>;
+}
+
 export function useMembership(): Ctx {
   const ctx = useContext(MembershipContext);
   if (!ctx) throw new Error("useMembership must be used inside ConvexClientProvider (NEXT_PUBLIC_CONVEX_URL not set?)");

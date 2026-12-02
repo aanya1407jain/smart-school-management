@@ -13,6 +13,7 @@
  * `DemoSlot` (demo-slot.tsx), never imported by shipped code.
  */
 import type { ComponentType } from "react";
+import type { ConvexReactClient } from "convex/react";
 import type { Viewer } from "@convex/users";
 import { DEMO } from "@/modules/demo.generated";
 import type {
@@ -48,12 +49,19 @@ export type AcademicOptions = {
 export type DemoPersona = { label: string; loginId: string; password: string; role: Role; roleLabel: string };
 
 export interface DemoRuntime {
+  /**
+   * Offline demo build only (NEXT_PUBLIC_OFFLINE_DEMO=1): the school backend running in the
+   * browser, as a Convex client, and the demo account it acts as. Null in every other build.
+   */
+  offlineBackend(): { client: ConvexReactClient; setPersona(loginId: string | null): Promise<void> } | null;
   /** Development demo logins shown on the sign-in screen. */
   personas: readonly DemoPersona[];
   auth: {
     /** Match the signed-in server identity to its demo persona (by Login ID). */
     bindIdentity(viewer: Viewer): { ok: true; user: UserAccount } | { ok: false };
     clearIdentity(): void;
+    /** Offline demo build only: a persona's identity built from the demo data (null if unknown). */
+    personaIdentity(loginId: string): { loginId: string | null; email: string | null; role: Role; displayName: string; permissionSets: readonly string[]; students: readonly { studentId: string; name: string }[]; school: { slug: string } } | null;
     getSessionSnapshot(): { activeStudentId: string | null; user: UserAccount | null };
   };
   /** Any change of demo data or demo identity. Returns an unsubscribe function. */

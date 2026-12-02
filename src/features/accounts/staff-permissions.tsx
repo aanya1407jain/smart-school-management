@@ -20,7 +20,7 @@ import { MODULE_KEYS, MODULES, type ModuleKey } from "@convex/core/modules";
 import {
   Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, FormField, Input, LoadingState, PageHeader, SearchInput, Segmented, Select, useToast,
 } from "@/components/ui";
-import { isConvexConfigured } from "@/lib/convex/config";
+import { hasBackend } from "@/lib/convex/config";
 import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import { errorMessage } from "@/lib/convex/errors";
 import { useSession } from "@/features/auth/session-provider";
@@ -81,7 +81,7 @@ export function StaffPermissionsPage() {
       actions={<Link href="/admin/accounts" className="text-sm font-medium text-lagoon hover:underline">Add logins, reset passwords, suspend →</Link>}
     />
   );
-  if (!isConvexConfigured) return <div>{header}<Card><EmptyState title="Backend not connected" description="Staff permissions need the Convex backend." /></Card></div>;
+  if (!hasBackend) return <div>{header}<Card><EmptyState title="Backend not connected" description="Staff permissions need the Convex backend." /></Card></div>;
   return <div>{header}<StaffPermissionsBody /></div>;
 }
 

@@ -31,10 +31,12 @@ import type { UserAccount as CurrentUser } from "@/types/core";
 import { demoRuntime, type DemoRuntime } from "@/lib/demo/runtime";
 import { SIGN_IN_FAILED, signInErrorMessage } from "./login-form";
 import { permissionsFor, type Permission } from "@/lib/permissions";
-import { isConvexConfigured } from "@/lib/convex/config";
+import { isConvexConfigured, isOfflineDemo } from "@/lib/convex/config";
+import { STORAGE_NAMESPACE } from "@/lib/constants/product";
+import { resolvePermissions } from "@convex/core/permissions";
 import { useMembership } from "@/lib/convex/membership";
 import { liveStudentPortalUser, liveWorkspaceUser } from "./live-user";
-import type { ModuleKey } from "@convex/core/modules";
+import { MODULE_KEYS, type ModuleKey } from "@convex/core/modules";
 import { parseSessionModules, withServerAccess, type SessionModulesStatus } from "./session-modules";
 
 export { liveStudentPortalUser };
@@ -119,6 +121,92 @@ function UnconfiguredSessionProvider({ children }: { children: ReactNode }) {
     login: async () => { throw new Error("Sign-in is not available: the school backend is not configured for this deployment."); },
     logout: async () => {},
   }), []);
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+// ------------------------------------------------------------------ offline demo build (no backend)
+/**
+ * NEXT_PUBLIC_OFFLINE_DEMO=1: the demo personas sign in against the in-browser
+ * demo data, with no network at all. The build has no backend and no real
+ * school data; the chosen persona is remembered on this device only.
+ */
+const OFFLINE_PERSONA_KEY = `${STORAGE_NAMESPACE}-offline-persona`;
+const norm = (s: string) => s.trim().toUpperCase();
+
+function readOfflinePersona(): string | null {
+  try { return window.localStorage.getItem(OFFLINE_PERSONA_KEY); } catch { return null; }
+}
+function writeOfflinePersona(loginId: string | null) {
+  try {
+    if (loginId) window.localStorage.setItem(OFFLINE_PERSONA_KEY, loginId);
+    else window.localStorage.removeItem(OFFLINE_PERSONA_KEY);
+  } catch { /* storage unavailable: the session lasts until reload */ }
+}
+
+/** The viewer the server would send for this persona (every module on, role's default permissions). */
+function offlineViewer(loginId: string): Viewer | null {
+  const id = demoRuntime()?.auth.personaIdentity(loginId);
+  if (!id) return null;
+  return {
+    ...id,
+    userId: `offline:${id.loginId}`,
+    membershipId: "offline",
+    permissions: [...resolvePermissions(id.role, [])].sort(),
+    restricted: false,
+    accessProfile: null,
+    modules: [...MODULE_KEYS],
+    school: { _id: "offline", name: "", shortName: "", slug: id.school.slug, timezone: "Asia/Kolkata", locale: "en-IN", currency: "INR" },
+    teacher: null,
+    student: null,
+  } as unknown as Viewer;
+}
+
+function OfflineDemoSessionProvider({ children }: { children: ReactNode }) {
+  // undefined → not read from this device yet (first render).
+  const [loginId, setLoginId] = useState<string | null | undefined>(undefined);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => { setLoginId(readOfflinePersona()); }, []);
+  useEffect(() => demoRuntime()?.subscribe(() => setTick((t) => t + 1)) ?? (() => {}), []);
+
+  const viewer = useMemo(() => (loginId ? offlineViewer(loginId) : null), [loginId]);
+  // The in-browser backend acts as the same demo account (its live screens read it).
+  useEffect(() => { if (loginId !== undefined) void demoRuntime()?.offlineBackend()?.setPersona(loginId); }, [loginId]);
+  useEffect(() => {
+    if (viewer) demoRuntime()?.auth.bindIdentity(viewer);
+    else if (loginId !== undefined) demoRuntime()?.auth.clearIdentity();
+  }, [viewer, loginId]);
+
+  const login = useCallback(async ({ loginId: id, password }: LoginInput): Promise<CurrentUser | null | "passwordChange"> => {
+    const persona = demoRuntime()?.personas.find((p) => norm(p.loginId) === norm(id));
+    const v = persona && persona.password === password ? offlineViewer(persona.loginId) : null;
+    const result = v ? demoRuntime()?.auth.bindIdentity(v) : null;
+    if (!v || !result?.ok) throw new Error(SIGN_IN_FAILED);
+    writeOfflinePersona(persona!.loginId);
+    setLoginId(persona!.loginId);
+    return withServerAccess(result.user, v);
+  }, []);
+
+  const logout = useCallback(async () => {
+    writeOfflinePersona(null);
+    demoRuntime()?.auth.clearIdentity();
+    setLoginId(null);
+  }, []);
+
+  const value = useMemo<SessionContextValue>(() => {
+    void tick;
+    const snap = viewer ? (demoRuntime()?.auth.getSessionSnapshot() ?? { user: null, activeStudentId: null }) : null;
+    const user = snap?.user ? withServerAccess(snap.user, viewer) : null;
+    const status: Status = loginId === undefined || (viewer && !user) ? "loading" : user ? "authenticated" : "unauthenticated";
+    const perms = permissionsFor(user);
+    const modules: readonly ModuleKey[] = user?.modules ?? [];
+    return {
+      status, user, viewer: user ? viewer : null, notice: null, activeStudentId: snap?.activeStudentId ?? null,
+      dataSource: user ? "demo" : null, can: (p) => perms.has(p), modules, modulesStatus: user ? "ok" : null,
+      hasModule: (m) => modules.includes(m), passwordChange: null, login, logout,
+    };
+  }, [viewer, loginId, tick, login, logout]);
+
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
@@ -276,7 +364,7 @@ function ConvexSessionProvider({ children }: { children: ReactNode }) {
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-export const SessionProvider = isConvexConfigured ? ConvexSessionProvider : UnconfiguredSessionProvider;
+export const SessionProvider = isConvexConfigured ? ConvexSessionProvider : isOfflineDemo ? OfflineDemoSessionProvider : UnconfiguredSessionProvider;
 
 export function useSession() {
   const ctx = useContext(SessionContext);

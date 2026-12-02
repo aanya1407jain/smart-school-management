@@ -17,6 +17,7 @@
  */
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { convexAuthNextjsMiddleware, createRouteMatcher } from "@convex-dev/auth/nextjs/server";
+import { isConvexConfigured, isOfflineDemo } from "@/lib/convex/config";
 
 const isProtectedRoute = createRouteMatcher(["/admin", "/admin/(.*)", "/teacher", "/teacher/(.*)", "/student", "/student/(.*)", "/account", "/account/(.*)", "/set-password"]);
 
@@ -28,13 +29,16 @@ function redirectToLogin(request: NextRequest) {
   return NextResponse.redirect(url);
 }
 
-const convexAuth = process.env.NEXT_PUBLIC_CONVEX_URL
+const convexAuth = isConvexConfigured
   ? convexAuthNextjsMiddleware(async (request, { convexAuth: auth }) => {
       if (isProtectedRoute(request) && !(await auth.isAuthenticated())) return redirectToLogin(request);
     })
   : null;
 
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  // Offline demo build: no backend and no real data; personas sign in in the browser
+  // (AppShell still sends a signed-out visitor to /login). Pages must load from the cache.
+  if (isOfflineDemo) return NextResponse.next();
   // Without a backend nobody can be signed in, so protected pages stay closed.
   if (!convexAuth) return isProtectedRoute(request) ? redirectToLogin(request) : NextResponse.next();
   return convexAuth(request, event);

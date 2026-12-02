@@ -14,7 +14,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { CredentialAccount } from "@convex/credentials";
 import { Badge, Button, Card, DataTable, EmptyState, LoadingState, Modal, PageHeader, SearchInput, type Column } from "@/components/ui";
-import { isConvexConfigured } from "@/lib/convex/config";
+import { hasBackend } from "@/lib/convex/config";
 import { useSchoolQuery } from "@/lib/convex/membership";
 import { PasswordResetDialog, type ResetTarget } from "./password-reset-dialog";
 
@@ -74,7 +74,7 @@ export function CredentialsLookup() {
   const debounced = useDebounced(query.trim(), 250);
   const [open, setOpen] = useState<Id<"schoolMemberships"> | null>(null);
   const [resetting, setResetting] = useState<ResetTarget | null>(null);
-  const result = useSchoolQuery(api.credentials.search, isConvexConfigured && debounced.length >= 2 ? { query: debounced } : "skip");
+  const result = useSchoolQuery(api.credentials.search, hasBackend && debounced.length >= 2 ? { query: debounced } : "skip");
 
   const header = (
     <PageHeader
@@ -82,7 +82,7 @@ export function CredentialsLookup() {
       description="Look up anyone's sign-in account and reset passwords. Every reset is confirmed with a one-time code sent to your email and recorded in the audit log."
     />
   );
-  if (!isConvexConfigured) {
+  if (!hasBackend) {
     return <div>{header}<Card><EmptyState title="Backend not connected" description="Credentials need the Convex backend (NEXT_PUBLIC_CONVEX_URL)." /></Card></div>;
   }
 

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils/cn";
 import { demoRuntime } from "@/lib/demo/runtime";
 import { useSchoolProfile } from "@/lib/hooks/use-school-profile";
 import { PRODUCT } from "@/lib/constants/product";
+import { isOfflineDemo } from "@/lib/convex/config";
 
 const schema = loginFormSchema;
 type FormValues = LoginFormValues;
@@ -29,7 +30,8 @@ export function LoginScreen() {
   const { login, status, user } = useSession();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demoOpen, setDemoOpen] = useState(false);
+  // Offline demo build: the demo accounts are the only way in, so show them up front.
+  const [demoOpen, setDemoOpen] = useState(isOfflineDemo);
 
   const { register, handleSubmit, setValue, clearErrors, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -68,6 +70,8 @@ export function LoginScreen() {
     const demoPassword = a.password || "Password@123";
     setValue("loginId", a.loginId, { shouldDirty: true, shouldTouch: true });
     setValue("password", demoPassword, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+    // Offline demo build: one tap signs in.
+    if (isOfflineDemo) void onSubmit({ loginId: a.loginId, password: demoPassword, remember: true });
   };
 
   return (

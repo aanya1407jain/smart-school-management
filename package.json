@@ -19,6 +19,7 @@
     "convex:deploy": "convex deploy",
     "seed:demo": "convex run seed:demo",
     "test:convex": "vitest run",
+    "offline:snapshot": "node scripts/offline/gen-modules.mjs && vitest run --config scripts/offline/vitest.config.mts",
     "test:convex:integration": "tsx --tsconfig tsconfig.json scripts/convex-integration.test.ts"
   },
   "dependencies": {

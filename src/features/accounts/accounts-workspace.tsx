@@ -5,7 +5,7 @@
  * students:write, staff:manage); permissions here only decide what to show.
  */
 import { PageHeader, Card, EmptyState, Tabs, TabsContent, TabsList } from "@/components/ui";
-import { isConvexConfigured } from "@/lib/convex/config";
+import { hasBackend } from "@/lib/convex/config";
 import { useSession } from "@/features/auth/session-provider";
 import { hasPermission } from "@/lib/permissions";
 import type { ImportTarget } from "@convex/model/importSpecs";
@@ -21,7 +21,7 @@ export function AccountsWorkspace() {
       description="Add students and teachers, import them from a spreadsheet, and manage their sign-in accounts."
     />
   );
-  if (!isConvexConfigured) {
+  if (!hasBackend) {
     return (
       <div>
         {header}

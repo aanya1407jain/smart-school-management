@@ -92,6 +92,20 @@ export const mockAuthService = {
     clearSession();
   },
 
+  /**
+   * Offline demo build only (no backend): the identity the server would send
+   * for a demo persona, built from the demo data itself.
+   */
+  personaIdentity(loginId: string): ServerIdentity | null {
+    const db = readDb();
+    const record = db.users.find((u) => u.loginId && norm(u.loginId) === norm(loginId));
+    if (!record?.loginId) return null;
+    const students = db.students
+      .filter((s) => (record.studentIds ?? []).includes(s.id))
+      .map((s) => ({ studentId: s.id, name: `${s.firstName} ${s.lastName}` }));
+    return { loginId: record.loginId, email: record.email, role: record.role, displayName: record.displayName, permissionSets: [], students, school: { slug: DEMO_SCHOOL_SLUG } };
+  },
+
   /** Synchronous snapshot of the bound identity. */
   getSessionSnapshot(): { activeStudentId: string | null; user: CurrentUser | null } {
     const session = readSession();

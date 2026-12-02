@@ -58,7 +58,18 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
 
+/**
+ * Offline demo build (NEXT_PUBLIC_OFFLINE_DEMO=1): the backend runs in a browser worker on
+ * convex-test, which imports node:async_hooks; give the browser a minimal stand-in.
+ */
+const offlineDemoAliases: Record<string, Record<string, string>> = process.env.NEXT_PUBLIC_OFFLINE_DEMO === "1"
+  ? { "node:async_hooks": { browser: "./src/lib/services/offline-backend/async-hooks-shim.ts" } }
+  : {};
+
 const nextConfig: NextConfig = {
+  turbopack: { resolveAlias: offlineDemoAliases },
+  // Offline demo build: a stamp per build, so devices download a new deploy for offline use right away.
+  env: process.env.NEXT_PUBLIC_OFFLINE_DEMO === "1" ? { NEXT_PUBLIC_OFFLINE_BUILD: String(Date.now()) } : {},
   reactStrictMode: true,
   agentRules: false,
   // Do not advertise the framework (X-Powered-By: Next.js).

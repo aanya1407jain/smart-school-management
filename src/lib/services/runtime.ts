@@ -10,12 +10,33 @@ import { subscribeDb } from "@/lib/store/db";
 import { purgeLegacySessionStorage, subscribeSession } from "./session-store";
 import { services } from "./index";
 import { DEMO_SLOTS } from "./demo-slots";
+import { isOfflineDemo } from "@/lib/convex/config";
+import { OfflineConvexClient } from "./offline-backend/client";
+
+/** Offline demo build: forget the backend's saved changes (the worker reloads the snapshot next time). */
+function offlineBackendReset() {
+  return new Promise<void>((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase("atrium-offline-backend");
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch { resolve(); }
+  });
+}
+
+/** Offline demo build: one in-browser backend per page (created on first use). */
+let offlineClient: OfflineConvexClient | null = null;
 
 export const demoRuntime: DemoRuntime = {
+  offlineBackend() {
+    if (!isOfflineDemo) return null;
+    const client = (offlineClient ??= new OfflineConvexClient());
+    return { client, setPersona: (loginId) => client.setPersona(loginId) };
+  },
   personas: DEMO_ACCOUNTS,
   auth: {
     bindIdentity: (viewer) => services.auth.bindIdentity(viewer),
     clearIdentity: () => services.auth.clearIdentity(),
+    personaIdentity: (loginId) => services.auth.personaIdentity(loginId),
     getSessionSnapshot: () => services.auth.getSessionSnapshot(),
   },
   subscribe(listener) {
@@ -31,7 +52,16 @@ export const demoRuntime: DemoRuntime = {
     getSchool: () => services.lookup.getSchool(),
     updateInfo: (input) => services.school.updateInfo(input),
     updateSettings: (settings) => services.school.updateSettings(settings),
-    resetDemoData: () => services.school.resetDemoData(),
+    resetDemoData: async () => {
+      const result = await services.school.resetDemoData();
+      // Offline demo build: also drop the in-browser backend's saved changes (fresh on next load).
+      if (isOfflineDemo) {
+        await offlineBackendReset();
+        // The running worker still holds the old data: start this page over once sign-out is done.
+        setTimeout(() => window.location.assign("/login"), 600);
+      }
+      return result;
+    },
     getAcademicOptions: () => services.lookup.getAcademicOptions(),
   },
   data(key, args) {

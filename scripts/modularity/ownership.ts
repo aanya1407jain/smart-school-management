@@ -87,6 +87,8 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^src\/lib\/(services|mock-data|store)\//, "demo"],
   [/^src\/types\/domain\.ts$/, "demo"],
   [/^src\/features\/(teachers\/(teachers-workspace|teacher-form|teacher-profile)|profile\/profile-page|attendance\/my-attendance|students\/(students-list|demo-student-profile)|academics\/academics-workspace-demo|homework\/(my-homework-demo|homework-manager)|auth\/demo-accounts|examinations\/(exams-list|exam-detail|marks-entry|teacher-exams|my-results|result-sheet|demo-result-card)|fees\/my-fees|audit\/audit-log-demo|timetable\/(timetable-pages|week-grid))\.tsx?$/, "demo"],
+  // offline demo build (NEXT_PUBLIC_OFFLINE_DEMO=1): the page list the service worker downloads, built from the demo seed
+  [/^src\/app\/offline-routes\/route\.ts$/, "demo"],
   [/^src\/lib\/(convex|hooks|utils|constants|permissions|demo|contributions|ask)\//, "core"],
   [/^src\/types\/core\.ts$/, "core"],
   [/^src\/types\/students\.ts$/, "students"],

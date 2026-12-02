@@ -1,0 +1,17 @@
+import { chromium } from "playwright";
+const B = "https://atrium-offline-demo.vercel.app";
+const b = await chromium.launch({ channel: "chrome", headless: true });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage();
+await page.goto(B + "/login");
+await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith("ssms-offline-downloaded-at-")), null, { timeout: 180000 });
+await ctx.setOffline(true);
+const check = async (p, re) => { await page.goto(B + p); await page.waitForTimeout(5000); const t = (await page.locator("main").innerText()).replace(/\s+/g, " "); console.log(re.test(t) && !/Backend not connected|Loading/.test(t) ? "ok  " : "FAIL", p, t.slice(0, 90)); };
+await page.getByRole("button", { name: /Principal/ }).first().click(); await page.waitForURL(/admin/);
+await check("/admin/permissions", /Staff logins/);
+await check("/admin/accounts", /students ·/);
+await check("/admin/credentials", /Credentials/);
+await check("/admin/promotions", /Promot/);
+await page.evaluate(() => localStorage.removeItem("ssms-offline-persona"));
+await page.goto(B + "/login"); await page.getByRole("button", { name: /Aarav/ }).first().click(); await page.waitForURL(/student/);
+await check("/student/certificates", /Certificate/);
+await b.close();

@@ -8,7 +8,7 @@
  * ledgers, cancelled TCs) is never rewritten.
  */
 import { Card, EmptyState, PageHeader, Tabs, TabsContent, TabsList } from "@/components/ui";
-import { isConvexConfigured } from "@/lib/convex/config";
+import { hasBackend } from "@/lib/convex/config";
 import { PromoteTab } from "./lifecycle/promote-tab";
 import { PassOutTab } from "./lifecycle/passout-tab";
 import { TransferCertificatesTab } from "./lifecycle/tc-tab";
@@ -20,7 +20,7 @@ export function StudentLifecyclePage() {
       description="Promote a section into the next academic year, graduate final-year students to alumni, and issue transfer certificates. Nothing is deleted: earlier classes, roll numbers and cancelled certificates stay in each student's history."
     />
   );
-  if (!isConvexConfigured) return <div>{header}<Card><EmptyState title="Backend not connected" description="Student lifecycle operations need the Convex backend." /></Card></div>;
+  if (!hasBackend) return <div>{header}<Card><EmptyState title="Backend not connected" description="Student lifecycle operations need the Convex backend." /></Card></div>;
   return (
     <div>
       {header}
