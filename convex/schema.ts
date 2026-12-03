@@ -25,7 +25,7 @@ import {
   vAcademicYearStatus, vAttendanceStatus, vAudience, vConcessionKind, vEnrollmentStatus, vEntityRef, vEventKind,
   vExamStatus, vFileKind, vFileOwnerType, vGender, vHomeworkStatus, vLeaveStatus, vLeaveType, vMembershipStatus, vNoticeStatus,
   vNoticeType, vNotificationType, vPaymentMethod, vPaymentStatus, vPermissionSet, vPersonStatus, vPriority, vRole, vSchoolStatus,
-  vStaffAttendanceStatus, vStaffStatus, vSubmissionStatus, vAction, vPreviousSchool,
+  vStaffAttendanceStatus, vStaffStatus, vSubmissionStatus, vAction, vPreviousSchool, vCheckInFlag,
 } from "./core/validators";
 
 export default defineSchema({
@@ -338,6 +338,68 @@ export default defineSchema({
   })
     .index("by_school_status_from", ["schoolId", "status", "fromDate"])
     .index("by_teacher_from", ["teacherId", "fromDate"]),
+
+  /**
+   * Teacher self check-in (Attendance, convex/staffCheckIn.ts): the school's
+   * check-in rules. One row per school; absent = check-in not set up.
+   */
+  staffCheckInSettings: defineTable({
+    schoolId: v.id("schools"),
+    enabled: v.boolean(),
+    /** The school's saved location (decimal degrees). Absent until the principal saves it. */
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    /** Allowed distance from the saved location, metres. */
+    radiusM: v.number(),
+    /** Teachers must attach a selfie to check in. */
+    selfieRequired: v.boolean(),
+    /** Selfies are deleted this many days after the check-in. */
+    selfieRetentionDays: v.number(),
+    updatedAt: v.number(),
+    updatedByUserId: v.id("users"),
+  }).index("by_school", ["schoolId"]),
+
+  /**
+   * One teacher check-in per teacher per school day. Suspicious check-ins are
+   * flagged for the principal's review, never rejected automatically.
+   */
+  staffCheckIns: defineTable({
+    schoolId: v.id("schools"),
+    teacherId: v.id("teachers"),
+    userId: v.id("users"),
+    /** School-local date of the check-in (YYYY-MM-DD). */
+    date: v.string(),
+    /** When the teacher checked in: device capture time for offline check-ins, else server time (ms). */
+    checkedInAt: v.number(),
+    /** When the server received it (ms). */
+    receivedAt: v.number(),
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    accuracyM: v.optional(v.number()),
+    /** Distance from the school's saved location, metres (when both are known). */
+    distanceM: v.optional(v.number()),
+    selfieStorageId: v.optional(v.id("_storage")),
+    /** Set when the selfie was removed by the retention job. */
+    selfieDeletedAt: v.optional(v.number()),
+    flags: v.array(vCheckInFlag),
+    status: v.union(v.literal("ok"), v.literal("flagged"), v.literal("approved"), v.literal("rejected")),
+    reviewedByUserId: v.optional(v.id("users")),
+    reviewedAt: v.optional(v.number()),
+    reviewNote: v.optional(v.string()),
+  })
+    .index("by_school_date", ["schoolId", "date"])
+    .index("by_teacher_date", ["teacherId", "date"])
+    /** Retention scan: rows not handled yet (selfieDeletedAt unset), oldest first. */
+    .index("by_school_selfieDeletedAt_date", ["schoolId", "selfieDeletedAt", "date"]),
+
+  /** A teacher's consent to location + selfie check-in (shown once, versioned). */
+  staffCheckInConsents: defineTable({
+    schoolId: v.id("schools"),
+    teacherId: v.id("teachers"),
+    userId: v.id("users"),
+    version: v.number(),
+    acceptedAt: v.number(),
+  }).index("by_teacher", ["teacherId"]),
 
   students: defineTable({
     schoolId: v.id("schools"),

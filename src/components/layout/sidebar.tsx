@@ -22,7 +22,7 @@ const WORKSPACE: Record<string, string> = { admin: "Administration", teacher: "T
  * white chip that slides between items (shared layout animation) and its icon
  * plays once. Items come only from the user's permissions.
  */
-export function SidebarContent({ collapsed = false, onNavigate, idPrefix = "side" }: { collapsed?: boolean; onNavigate?: () => void; idPrefix?: string }) {
+export function SidebarContent({ collapsed = false, onNavigate, onToggle, idPrefix = "side" }: { collapsed?: boolean; onNavigate?: () => void; onToggle?: () => void; idPrefix?: string }) {
   const { user, viewer, dataSource } = useSession();
   const pathname = usePathname();
   const reduce = useReducedMotion();
@@ -40,12 +40,14 @@ export function SidebarContent({ collapsed = false, onNavigate, idPrefix = "side
       <div className={cn("flex items-center gap-2.5 px-4 pb-3 pt-4", collapsed && "justify-center px-0", onNavigate && "pr-14")}>
         <LogoMark size={32} label={`${school?.name ?? "School"} crest`} />
         {!collapsed && (
-          <div className="min-w-0 leading-tight">
+          <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-[14px] font-semibold tracking-[-0.015em] text-ink">{school?.name ?? " "}</p>
             <p className="mt-0.5 truncate text-[12px] text-ink-muted">{WORKSPACE[user.role]}</p>
           </div>
         )}
+        {onToggle && !collapsed && <SidebarToggle collapsed={false} onToggle={onToggle} />}
       </div>
+      {onToggle && collapsed && <div className="flex justify-center pb-3"><SidebarToggle collapsed onToggle={onToggle} /></div>}
 
       <div className={cn("px-3 pb-3", collapsed && "px-2.5")}>
         <button
@@ -72,7 +74,8 @@ export function SidebarContent({ collapsed = false, onNavigate, idPrefix = "side
               {collapsed && gi > 0 && <div aria-hidden className="mx-2 mb-3 border-t border-line-strong/70" />}
               <ul className="space-y-0.5">
                 {g.items.map((item) => {
-                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  // The most specific match wins (e.g. /teacher/attendance/check-in over /teacher/attendance).
+                  const active = item.href === activeHref(groups, pathname);
                   const badge = item.icon === "notifications" && unread > 0 ? unread : null;
                   return (
                     <li key={item.href} className="relative">
@@ -141,18 +144,32 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       className="group/side sticky top-0 z-40 hidden h-screen shrink-0 overflow-hidden md:block max-lg:!w-[72px]"
     >
       <div className="h-full lg:hidden"><SidebarContent collapsed idPrefix="side-md" /></div>
-      <div className="hidden h-full lg:block"><SidebarContent collapsed={collapsed} idPrefix="side-lg" /></div>
-      <button
-        onClick={onToggle}
-        className={cn(
-          "absolute bottom-[70px] z-10 hidden h-7 w-7 place-items-center rounded-lg text-ink-muted opacity-0 transition-opacity duration-150 hover:bg-ink/5 hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:shadow-focus group-hover/side:opacity-100 lg:grid",
-          collapsed ? "left-1/2 -translate-x-1/2" : "right-3",
-        )}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-expanded={!collapsed}
-      >
-        {collapsed ? <PanelLeftOpen className="h-4 w-4" aria-hidden /> : <PanelLeftClose className="h-4 w-4" aria-hidden />}
-      </button>
+      <div className="hidden h-full lg:block"><SidebarContent collapsed={collapsed} onToggle={onToggle} idPrefix="side-lg" /></div>
     </motion.aside>
   );
+}
+
+/** Always-visible open/close button in the sidebar header. */
+function SidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      title={collapsed ? "Open sidebar" : "Close sidebar"}
+      aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
+      aria-expanded={!collapsed}
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line-strong bg-surface text-ink-soft shadow-sm transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+    >
+      {collapsed ? <PanelLeftOpen className="h-5 w-5" aria-hidden /> : <PanelLeftClose className="h-5 w-5" aria-hidden />}
+    </button>
+  );
+}
+
+/** The href of the nav item that best matches the current path (longest prefix). */
+function activeHref(groups: { items: { href: string }[] }[], pathname: string): string | undefined {
+  let best: string | undefined;
+  for (const g of groups) for (const i of g.items) {
+    if ((pathname === i.href || pathname.startsWith(`${i.href}/`)) && (!best || i.href.length > best.length)) best = i.href;
+  }
+  return best;
 }

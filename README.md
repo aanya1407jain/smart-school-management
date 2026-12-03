@@ -46,7 +46,7 @@ without a configured backend nobody can sign in. Aster Academy is demo data only
 
 | Portal | Account | Login ID | Password |
 |---|---|---|---|
-| Admin | Aanya Jain, Principal | `ADMIN-001` | `Admin@123` |
+| Admin | Rajesh Sharma, Principal | `ADMIN-001` | `Admin@123` |
 | Teacher | Rahul Verma — Maths 10-A, 10-B, 9-A · Science 10-A · class teacher 10-A | `TCH-00001` | `Teacher@123` |
 | Teacher | Meera Iyer — Science · class teacher 10-B | `TCH-00002` | `Welcome@123` |
 | Teacher | Sunita Rao — English 10-A/B/C · class teacher 10-C | `TCH-00003` | `Welcome@123` |

@@ -10,13 +10,12 @@ import { isLiveRoute, liveNavItems } from "@/lib/permissions/navigation";
 import { UnauthorizedState } from "@/components/ui/states";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
-import { STORAGE_NAMESPACE } from "@/lib/constants/product";
 import { ChartGradients } from "@/components/charts/chart-card";
 import { Sidebar } from "./sidebar";
+import { readSidebarCollapsed, writeSidebarCollapsed } from "./sidebar-preference";
 import { MobileNav, MobileTabBar } from "./mobile-nav";
 import { Topbar } from "./topbar";
 
-const COLLAPSE_KEY = `${STORAGE_NAMESPACE}-sidebar-collapsed`;
 
 /**
  * Workspace shell + route guard. The proxy (src/proxy.ts) already keeps
@@ -41,12 +40,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
-  useEffect(() => {
-    try { setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1"); } catch { /* ignore */ }
-  }, []);
+  // Open after sign-in; stays closed once the user closes it (see sidebar-preference.ts).
+  useEffect(() => { setCollapsed(readSidebarCollapsed()); }, []);
   const toggle = () => {
     setCollapsed((c) => {
-      try { window.localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1"); } catch { /* ignore */ }
+      writeSidebarCollapsed(!c);
       return !c;
     });
   };

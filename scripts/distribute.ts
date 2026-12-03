@@ -32,6 +32,7 @@ import { BUSINESS_MODULES, inclusionPlan, resolveClosure, type BusinessModule } 
 import { violationKey } from "./modularity/boundaries";
 import { core } from "./modularity/manifests/core";
 import { MANIFESTS } from "./modularity/manifests/modules";
+import type { CronContribution } from "../convex/contracts/manifest";
 
 const ROOT = resolve(__dirname, "..");
 const ROOT_FILES = ["package.json", "package-lock.json", "tsconfig.json", "next.config.ts", "next-env.d.ts", "postcss.config.js", "tailwind.config.ts", "convex.json", "components.json"];
@@ -106,7 +107,7 @@ ${spreads}
 }
 
 function cronsFile(modules: BusinessModule[]): string {
-  const crons = [...core.crons, ...MANIFESTS.filter((m) => modules.includes(m.id)).flatMap((m) => m.backend.crons)];
+  const crons = [...core.crons, ...MANIFESTS.filter((m) => modules.includes(m.id)).flatMap<CronContribution>((m) => m.backend.crons)];
   const lines = crons.map((c) => {
     const [file, fn] = c.fn.split(":");
     return `crons.daily(${JSON.stringify(c.name)}, ${JSON.stringify(c.schedule.daily).replace(/"(\w+)":/g, "$1: ")}, internal.${file}.${fn}, {});`;

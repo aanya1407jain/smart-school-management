@@ -106,7 +106,7 @@ function ProductWindow() {
             <div className="m-0 min-w-0 bg-surface-2 p-3 sm:p-5 md:my-2 md:mr-2 md:rounded-[16px] md:shadow-canvas">
               {/* Ask hero */}
               <div className="relative overflow-hidden rounded-[18px] bg-brand-700 p-4 text-white sm:p-5">
-                <p className="text-[18px] font-semibold tracking-[-0.03em] sm:text-[22px]">Good morning, Aanya</p>
+                <p className="text-[18px] font-semibold tracking-[-0.03em] sm:text-[22px]">Good morning, Rajesh</p>
                 <p className="text-[12px] text-white/55">Aster Academy · 2026–27 · Saturday, 14 November</p>
                 <div className="mt-3 flex h-12 items-center gap-2.5 rounded-xl bg-white px-2.5 text-ink">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-marigold"><AppIcon name="spark" className="h-[18px] w-[18px]" /></span>

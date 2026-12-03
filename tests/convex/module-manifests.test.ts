@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { PERMISSIONS } from "../../convex/core/permissions";
 import { MODULE_KEYS } from "../../convex/core/modules";
-import { ENTITLEMENT_KEY, MODULE_IDS, type ModuleManifest } from "../../convex/contracts/manifest";
+import { ENTITLEMENT_KEY, MODULE_IDS, type CronContribution, type ModuleManifest } from "../../convex/contracts/manifest";
 import { buildNavigation, buildRouteRules, requiresCycle, resolveSelection, validateManifests, type RegistryProblemCode } from "../../convex/contracts/registry";
 import { PROVIDER_IDS, notInstalled, providerOwner } from "../../convex/contracts/providers";
 import { parseIdParam } from "../../convex/contracts/ids";
@@ -76,7 +76,7 @@ describe("real manifests describe the repository", () => {
   test("crons declared by modules are the crons in convex/crons.ts", () => {
     const src = readFileSync(join(ROOT, "convex/crons.ts"), "utf8");
     const real = [...src.matchAll(/crons\.\w+\(\s*"([^"]+)"/g)].map((m) => m[1]).sort();
-    expect([...core.crons, ...MANIFESTS.flatMap((m) => m.backend.crons)].map((c) => c.name).sort()).toEqual(real);
+    expect([...core.crons, ...MANIFESTS.flatMap<CronContribution>((m) => m.backend.crons)].map((c) => c.name).sort()).toEqual(real);
   });
 
   test("generated navigation equals today's hard-coded navigation for each role (two sources agree until the switch)", () => {

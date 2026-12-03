@@ -12,7 +12,7 @@ import { AuditLogView } from "./audit-log-view";
 import { dateRangeMs, EMPTY_AUDIT_FILTERS, saveCsv, type AuditEntry, type AuditFilterState } from "./audit-format";
 
 type Actor = NonNullable<AuditEntry["actor"]>;
-const PRINCIPAL: Actor = { name: "Aanya Jain", loginId: "ADMIN-001", profile: "Administrator" };
+const PRINCIPAL: Actor = { name: "Rajesh Sharma", loginId: "ADMIN-001", profile: "Administrator" };
 const ACCOUNTANT: Actor = { name: "Ravi Mehta", loginId: "ADMIN-002", profile: "Accountant" };
 const TEACHER: Actor = { name: "Rahul Verma", loginId: "TCH-00001", profile: "Teacher" };
 const TEACHER2: Actor = { name: "Neha Iyer", loginId: "TCH-00004", profile: "Teacher" };
@@ -21,11 +21,11 @@ const STUDENT: Actor = { name: "Aarav Sharma", loginId: "0246CBSE0001", profile:
 type Seed = [minutesAgo: number, actor: Actor | null, role: AuditEntry["actorRole"], action: string, table: string, target: string | null, summary: string, metadata?: Record<string, unknown>];
 
 const SEEDS: Seed[] = [
-  [3, PRINCIPAL, "admin", "auth.signed_in", "schoolMemberships", "ADMIN-001", "Aanya Jain (ADMIN-001) signed in", { method: "password" }],
+  [3, PRINCIPAL, "admin", "auth.signed_in", "schoolMemberships", "ADMIN-001", "Rajesh Sharma (ADMIN-001) signed in", { method: "password" }],
   [11, ACCOUNTANT, "admin", "fees.payment_recorded", "feePayments", "0246CBSE0001", "Recorded ₹12,500 (UPI) from Aarav Sharma for Term 2", { amountMinor: 1250000, method: "upi", receiptNo: "RC-2026-0412" }],
-  [26, PRINCIPAL, "admin", "credential.otp_requested", "schoolMemberships", "TCH-00004", "Aanya Jain requested a one-time code to reset the password of TCH-00004 (Neha Iyer)", { targetRole: "teacher" }],
+  [26, PRINCIPAL, "admin", "credential.otp_requested", "schoolMemberships", "TCH-00004", "Rajesh Sharma requested a one-time code to reset the password of TCH-00004 (Neha Iyer)", { targetRole: "teacher" }],
   [27, PRINCIPAL, "admin", "credential.otp_failed", "schoolMemberships", "TCH-00004", "Incorrect password-reset code for TCH-00004 (attempt 1 of 5)", { attempts: 1, maxAttempts: 5 }],
-  [28, PRINCIPAL, "admin", "PASSWORD_OVERWRITE", "schoolMemberships", "TCH-00004", "Password of TCH-00004 (Neha Iyer) overwritten by Aanya Jain", { targetRole: "teacher", authorizedBy: "email_otp" }],
+  [28, PRINCIPAL, "admin", "PASSWORD_OVERWRITE", "schoolMemberships", "TCH-00004", "Password of TCH-00004 (Neha Iyer) overwritten by Rajesh Sharma", { targetRole: "teacher", authorizedBy: "email_otp" }],
   [55, TEACHER, "teacher", "attendance.corrected", "attendanceSessions", null, "Corrected 10-A register for yesterday (2 changes)", { before: { "Isha Rao": "absent", "Kabir Das": "late" }, after: { "Isha Rao": "present", "Kabir Das": "present" } }],
   [90, PRINCIPAL, "admin", "student.updated", "students", "0246CBSE0007", "Updated Meera Nair (ADM-2019-007)", { fields: ["phone", "address"], before: { phone: "+91 98100 00011", address: "12 Lake Road" }, after: { phone: "+91 98100 00099", address: "4 Hill View, Sector 9" }, scholarNo: "0246CBSE0007" }],
   [140, PRINCIPAL, "admin", "membership.permissions_changed", "schoolMemberships", "ADMIN-002", "Changed Ravi Mehta's access: Accountant → Accountant + Reports", { from: { summary: "Accountant", grants: ["fees: manage"] }, to: { summary: "Accountant + Reports", grants: ["fees: manage", "reports: view"] } }],

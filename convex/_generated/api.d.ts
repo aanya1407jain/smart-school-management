@@ -10,6 +10,7 @@
 
 import type * as academicYearMaintenance from "../academicYearMaintenance.js";
 import type * as academics from "../academics.js";
+import type * as account from "../account.js";
 import type * as accounts from "../accounts.js";
 import type * as admissionRegister from "../admissionRegister.js";
 import type * as attendance from "../attendance.js";
@@ -22,6 +23,7 @@ import type * as contracts_manifest from "../contracts/manifest.js";
 import type * as contracts_providers from "../contracts/providers.js";
 import type * as contracts_registry from "../contracts/registry.js";
 import type * as core_actor from "../core/actor.js";
+import type * as core_auditCategories from "../core/auditCategories.js";
 import type * as core_authorization from "../core/authorization.js";
 import type * as core_errors from "../core/errors.js";
 import type * as core_functions from "../core/functions.js";
@@ -75,7 +77,6 @@ import type * as model_studentProviders from "../model/studentProviders.js";
 import type * as model_studentRecords from "../model/studentRecords.js";
 import type * as notices from "../notices.js";
 import type * as notifications from "../notifications.js";
-import type * as account from "../account.js";
 import type * as profile from "../profile.js";
 import type * as reports from "../reports.js";
 import type * as rollNumberMaintenance from "../rollNumberMaintenance.js";
@@ -87,6 +88,7 @@ import type * as seedData_asterAcademy from "../seedData/asterAcademy.js";
 import type * as seedData_types from "../seedData/types.js";
 import type * as setup from "../setup.js";
 import type * as staff from "../staff.js";
+import type * as staffCheckIn from "../staffCheckIn.js";
 import type * as studentLifecycle from "../studentLifecycle.js";
 import type * as studentLoginMigration from "../studentLoginMigration.js";
 import type * as studentPortal from "../studentPortal.js";
@@ -108,6 +110,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   academicYearMaintenance: typeof academicYearMaintenance;
   academics: typeof academics;
+  account: typeof account;
   accounts: typeof accounts;
   admissionRegister: typeof admissionRegister;
   attendance: typeof attendance;
@@ -120,6 +123,7 @@ declare const fullApi: ApiFromModules<{
   "contracts/providers": typeof contracts_providers;
   "contracts/registry": typeof contracts_registry;
   "core/actor": typeof core_actor;
+  "core/auditCategories": typeof core_auditCategories;
   "core/authorization": typeof core_authorization;
   "core/errors": typeof core_errors;
   "core/functions": typeof core_functions;
@@ -173,7 +177,6 @@ declare const fullApi: ApiFromModules<{
   "model/studentRecords": typeof model_studentRecords;
   notices: typeof notices;
   notifications: typeof notifications;
-  account: typeof account;
   profile: typeof profile;
   reports: typeof reports;
   rollNumberMaintenance: typeof rollNumberMaintenance;
@@ -185,6 +188,7 @@ declare const fullApi: ApiFromModules<{
   "seedData/types": typeof seedData_types;
   setup: typeof setup;
   staff: typeof staff;
+  staffCheckIn: typeof staffCheckIn;
   studentLifecycle: typeof studentLifecycle;
   studentLoginMigration: typeof studentLoginMigration;
   studentPortal: typeof studentPortal;

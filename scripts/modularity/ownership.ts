@@ -66,7 +66,7 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^convex\/(auth|auth\.config|users|memberships|schools|schoolModules|profile|audit|notifications|setup|http|notices|events|academicYearMaintenance|academics|teachers)\.ts$/, "core"],
   [/^convex\/(account|accounts|bulkAccounts|credentials|files|studentLoginMigration)\.ts$/, "core"],
   [/^convex\/(students|studentReports|studentPortal|studentLifecycle|admissionRegister|imports|scholarNumberMaintenance|rollNumberMaintenance|tcVerification)\.ts$/, "students"],
-  [/^convex\/(attendance|attendanceReports|staff)\.ts$/, "attendance"],
+  [/^convex\/(attendance|attendanceReports|staff|staffCheckIn)\.ts$/, "attendance"],
   [/^convex\/(fees|feeReports|feeReminders)\.ts$/, "fees"],
   [/^convex\/(exams|examReports)\.ts$/, "examinations"],
   [/^convex\/(subjects|timetable|timetableMaintenance|homework)\.ts$/, "academics"],
@@ -144,6 +144,7 @@ export const TABLE_OWNER: Record<string, TargetModule> = {
   admissionRegisterFields: "students", admissionRegisterValues: "students", transferCertificates: "students", promotionRuns: "students",
   // attendance (incl. staff attendance & leave, D3)
   attendanceSessions: "attendance", attendanceRecords: "attendance", staffAttendance: "attendance", leaveRequests: "attendance",
+  staffCheckInSettings: "attendance", staffCheckIns: "attendance", staffCheckInConsents: "attendance",
   // academics (incl. homework, D3)
   subjects: "academics", classSubjects: "academics", teacherAssignments: "academics", periods: "academics", timetableEntries: "academics",
   homework: "academics", homeworkSubmissions: "academics",
