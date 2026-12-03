@@ -391,6 +391,7 @@ describe("source inventory: every public function is classified", () => {
     "homework.ts": { module: "academics" },
     "attendance.ts": { module: "attendance" },
     "staff.ts": { module: "attendance" },
+    "staffCheckIn.ts": { module: "attendance" },
     "notices.ts": { module: "administration" },
     "events.ts": { module: "administration" },
     // Module reports keep the administration wrapper and also require their own module (checked below).

@@ -16,6 +16,7 @@ import { canAccessRoute, landingRouteFor, safeInternalPath } from "@/lib/permiss
 import { loginFormSchema, type LoginFormValues } from "./login-form";
 import { cn } from "@/lib/utils/cn";
 import { demoRuntime } from "@/lib/demo/runtime";
+import { resetSidebarCollapsed } from "@/components/layout/sidebar-preference";
 import { useSchoolProfile } from "@/lib/hooks/use-school-profile";
 import { PRODUCT } from "@/lib/constants/product";
 
@@ -23,6 +24,8 @@ const schema = loginFormSchema;
 type FormValues = LoginFormValues;
 
 export function LoginScreen() {
+  // Every new sign-in starts with the sidebar open.
+  useEffect(() => { resetSidebarCollapsed(); }, []);
   const school = useSchoolProfile();
   const router = useRouter();
   const params = useSearchParams();

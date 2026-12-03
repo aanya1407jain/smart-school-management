@@ -46,6 +46,21 @@ export const vPersonStatus = v.union(v.literal("active"), v.literal("inactive"),
 export const vStaffStatus = v.union(v.literal("active"), v.literal("on_leave"), v.literal("inactive"));
 /** Daily staff (teacher) attendance — matches the Teachers & Staff UI. */
 export const vStaffAttendanceStatus = v.union(v.literal("present"), v.literal("absent"), v.literal("on_leave"));
+/**
+ * Why a teacher check-in was flagged for review (convex/staffCheckIn.ts). A flag never blocks the
+ * check-in; the principal approves or rejects flagged ones.
+ */
+export const vCheckInFlag = v.union(
+  v.literal("no_location"),        // location unavailable or denied
+  v.literal("outside_radius"),     // farther from the school than the allowed radius (+ accuracy)
+  v.literal("low_accuracy"),       // the reading is too imprecise to tell
+  v.literal("suspicious_accuracy"), // implausibly exact (typical of location-faking tools)
+  v.literal("impossible_jump"),    // too far from this teacher's previous reading for the time between
+  v.literal("clock_mismatch"),     // device clock far from the server clock
+  v.literal("synced_late"),        // captured offline and sent later
+  v.literal("no_selfie"),          // selfie required but missing
+  v.literal("school_location_unset"), // the school has not saved its location yet
+);
 export const vLeaveType = v.union(v.literal("casual"), v.literal("sick"), v.literal("earned"), v.literal("duty"));
 export const vLeaveStatus = v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected"));
 export const vEnrollmentStatus = v.union(

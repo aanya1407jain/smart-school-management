@@ -5,7 +5,7 @@
  *
  * Demo logins (Login ID / password). Development and demo use ONLY — real
  * schools get their accounts from an administrator, never from this file:
- *   ADMIN-001      / Admin@123     Aanya Jain, Principal (admin)
+ *   ADMIN-001      / Admin@123     Rajesh Sharma, Principal (admin)
  *   TCH-00001      / Teacher@123   Rahul Verma — class teacher 10-A, Maths 10-A/10-B/9-A, Science 10-A
  *   TCH-00002      / Welcome@123   Meera Iyer — class teacher 10-B
  *   TCH-00003      / Welcome@123   Sunita Rao — English 10-A/B/C, class teacher 10-C
@@ -78,7 +78,7 @@ export const asterAcademy: SeedDataset = {
     { name: "Mathematics", code: "MATH" }, { name: "Science", code: "SCI" }, { name: "English", code: "ENG" },
     { name: "Social Science", code: "SST" }, { name: "Hindi", code: "HIN" }, { name: "Computer Science", code: "CS" },
   ],
-  admin: { displayName: "Aanya Jain", email: `admin@${DOMAIN}`, login: { loginId: "ADMIN-001", password: "Admin@123" } },
+  admin: { displayName: "Rajesh Sharma", email: `admin@${DOMAIN}`, login: { loginId: "ADMIN-001", password: "Admin@123" } },
   teachers: [
     { key: "verma", title: "Mr.", firstName: "Rahul", lastName: "Verma", gender: "male", email: `teacher@${DOMAIN}`, designation: "Senior Teacher (PGT)", qualification: "M.Sc. Mathematics, B.Ed.", subjects: ["MATH", "SCI"], joiningDate: "2016-06-01", login: { loginId: "TCH-00001", password: "Teacher@123" } },
     { key: "iyer", title: "Ms.", firstName: "Meera", lastName: "Iyer", gender: "female", email: `meera.iyer@${DOMAIN}`, designation: "Teacher (TGT)", qualification: "M.Sc. Chemistry, B.Ed.", subjects: ["SCI"], joiningDate: "2019-06-01", login: welcome("TCH-00002") },

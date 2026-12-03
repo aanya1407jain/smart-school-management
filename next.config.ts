@@ -55,7 +55,10 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Browsers ignore HSTS on plain-http origins (e.g. local development); it applies once served over HTTPS.
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  // Camera + location are allowed for this site only (never for embedded/third-party content): teacher check-in
+  // takes a selfie and reads location, and the principal captures the school position. The policy is applied
+  // per document load, so it cannot be scoped to one route in a client-side-navigated app.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self), payment=(), usb=()" },
 ];
 
 const nextConfig: NextConfig = {
@@ -64,7 +67,9 @@ const nextConfig: NextConfig = {
   // Do not advertise the framework (X-Powered-By: Next.js).
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+    ];
   },
   experimental: {
     // Every workspace route is dynamic (the root layout reads the auth cookies), so by default the client

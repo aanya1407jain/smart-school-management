@@ -231,7 +231,7 @@ export function Roles() {
         </Reveal>
       </div>
       <Reveal className="scrollbar-none mt-14 flex snap-x gap-6 overflow-x-auto px-6 pb-6 md:justify-center md:overflow-visible">
-        <Phone who="Aanya Jain" role="Principal" className="snap-center md:mt-10 md:-rotate-3">
+        <Phone who="Rajesh Sharma" role="Principal" className="snap-center md:mt-10 md:-rotate-3">
           <p className="mt-5 text-[20px] font-semibold tracking-[-0.03em] text-ink">94.6% here today</p>
           <p className="text-[12px] text-ink-muted">3 registers still open</p>
           <div className="mt-4 space-y-2">{[["Fees collected", "₹1.42 Cr", "bg-mint"], ["Overdue", "₹4.28 L", "bg-marigold"], ["Leave requests", "2", "bg-cobalt"]].map(([l, v, c]) => <div key={l} className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5 shadow-card"><span className={cn("h-2 w-2 rounded-full", c)} /><span className="flex-1 text-left text-[12.5px] text-ink-soft">{l}</span><span className="figures text-[13px] font-semibold text-ink">{v}</span></div>)}</div>
