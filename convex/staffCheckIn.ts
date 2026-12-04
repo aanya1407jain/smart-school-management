@@ -34,6 +34,8 @@ import type { vCheckInFlag } from "./core/validators";
 
 const attendanceQuery = moduleQuery("attendance");
 const attendanceMutation = moduleMutation("attendance");
+/** Opening a selfie only records that it was viewed: allowed while the school is read-only. */
+const attendanceReadMutation = moduleMutation("attendance", { allowReadOnly: true });
 
 type CheckInFlag = Infer<typeof vCheckInFlag>;
 
@@ -251,7 +253,7 @@ export const checkInsByDate = attendanceQuery({
  * and records the view in the audit log (who looked at whose photo, when), so
  * photo access is accountable. Principal/admin only (staff:manage).
  */
-export const openCheckInSelfie = attendanceMutation({
+export const openCheckInSelfie = attendanceReadMutation({
   args: { checkInId: v.id("staffCheckIns") },
   handler: async (ctx, { checkInId }) => {
     requirePermission(ctx.actor, "staff:manage");

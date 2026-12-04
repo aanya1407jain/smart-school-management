@@ -99,7 +99,97 @@ export default defineSchema({
     website: v.optional(v.string()),
     affiliation: v.optional(v.string()),
     logoStorageId: v.optional(v.id("_storage")),
-  }).index("by_slug", ["slug"]),
+    /**
+     * Sign-in school code people type with their Login ID ("ASTER"); unique.
+     * See convex/model/schoolLogin.ts.
+     */
+    loginCode: v.optional(v.string()),
+    /** "school": Login IDs are stored with the code in front ("ASTER.TCH-00012"). Absent: plain IDs. */
+    loginScope: v.optional(v.literal("school")),
+    /**
+     * Commercial lifecycle (convex/model/schoolLifecycle.ts). Absent plan = paid
+     * (every school created before the platform console). Access is derived
+     * from these fields and the current time.
+     */
+    plan: v.optional(v.union(v.literal("trial"), v.literal("paid"), v.literal("self_hosted"))),
+    trialEndsAt: v.optional(v.number()),
+    /** Set by a platform operator ("Make read-only"); cleared on reactivation. */
+    readOnlySince: v.optional(v.number()),
+    /** Self-hosted: the installed, signature-checked licence (convex/licence.ts). */
+    licence: v.optional(v.object({
+      licenceId: v.string(),
+      holder: v.string(),
+      issuedAt: v.number(),
+      expiresAt: v.union(v.number(), v.null()),
+      modules: v.array(v.string()),
+      maxStudents: v.union(v.number(), v.null()),
+      installedAt: v.number(),
+    })),
+    /** Platform-console details. */
+    city: v.optional(v.string()),
+    state: v.optional(v.string()),
+    createdAt: v.optional(v.number()),
+    lastExportAt: v.optional(v.number()),
+    /** Delete requested by an operator: data is purged in batches (convex/platformPurge.ts); the row stays as a tombstone. */
+    deletion: v.optional(v.object({ requestedAt: v.number(), requestedBy: v.id("users"), purgedAt: v.optional(v.number()) })),
+  }).index("by_slug", ["slug"]).index("by_login_code", ["loginCode"]),
+
+  /**
+   * Platform operators (the provider's staff who run the centralized
+   * deployment). A separate identity from school memberships: an operator has
+   * no school role and no school data access except through convex/platform.ts.
+   * Created only from the CLI (platform:createOperator).
+   */
+  platformOperators: defineTable({
+    loginId: v.string(),
+    displayName: v.string(),
+    email: v.optional(v.string()),
+    status: v.union(v.literal("invited"), v.literal("active"), v.literal("disabled")),
+    userId: v.optional(v.id("users")),
+    createdAt: v.number(),
+    activatedAt: v.optional(v.number()),
+  }).index("by_login_id", ["loginId"]).index("by_user", ["userId"]),
+
+  /** Everything platform operators do (school audit logs also get an entry for school-level actions). */
+  platformAuditLogs: defineTable({
+    at: v.number(),
+    actorUserId: v.optional(v.id("users")),
+    actorName: v.optional(v.string()),
+    action: v.string(),
+    schoolId: v.optional(v.id("schools")),
+    summary: v.string(),
+    metadata: v.optional(v.any()),
+  }).index("by_at", ["at"]).index("by_school_at", ["schoolId", "at"]),
+
+  /** Data exports made from the platform console (JSON lines in file storage). */
+  schoolExports: defineTable({
+    schoolId: v.id("schools"),
+    storageId: v.id("_storage"),
+    createdAt: v.number(),
+    createdBy: v.id("users"),
+    rows: v.number(),
+    bytes: v.number(),
+  }).index("by_school_created", ["schoolId", "createdAt"]),
+
+  /** Website "Start free trial" / "Book a demo" requests (convex/leads.ts). */
+  leads: defineTable({
+    kind: v.union(v.literal("trial"), v.literal("demo")),
+    name: v.string(),
+    role: v.string(),
+    schoolName: v.string(),
+    city: v.string(),
+    state: v.string(),
+    studentBand: v.union(v.literal("lt300"), v.literal("300_1000"), v.literal("1000_3000"), v.literal("gt3000")),
+    phone: v.string(),
+    email: v.string(),
+    modules: v.array(v.string()),
+    message: v.optional(v.string()),
+    status: v.union(v.literal("new"), v.literal("contacted"), v.literal("converted"), v.literal("closed")),
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
+    schoolId: v.optional(v.id("schools")),
+  }).index("by_created", ["createdAt"]).index("by_status_created", ["status", "createdAt"]).index("by_email_created", ["email", "createdAt"]).index("by_phone_created", ["phone", "createdAt"]),
 
   /** One row per school. Kept separate so settings can change without touching identity. */
   schoolSettings: defineTable({

@@ -20,7 +20,9 @@ export type AppErrorCode =
   | "EMAIL_UNAVAILABLE" // a one-time code could not be emailed (no email address, or delivery not configured/failed)
   | "LOGIN_ID_REQUIRED" // a sign-in request without a Login ID (e.g. an outdated email-based sign-in page)
   | "PASSWORD_CHANGE_REQUIRED" // signed in with an issued password that the owner must replace first (convex/account.ts)
-  | "MODULE_DISABLED"; // the school is not entitled to the module this function belongs to (fields.module = its key)
+  | "MODULE_DISABLED" // the school is not entitled to the module this function belongs to (fields.module = its key)
+  | "SCHOOL_READ_ONLY" // the school's trial/licence ended or an operator made it read-only: view and export only
+  | "RATE_LIMITED"; // too many requests from the same person in a short time (public forms)
 
 export type AppErrorData = {
   code: AppErrorCode;

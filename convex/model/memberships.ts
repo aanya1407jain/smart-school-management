@@ -6,6 +6,7 @@ import type { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { AppError } from "../core/errors";
 import { isRole } from "../core/permissions";
+import { schoolAllowsAccess } from "./schoolLifecycle";
 
 /** Validate the role ↔ person-link invariant of a membership. */
 export function assertMembershipShape(m: Pick<Doc<"schoolMemberships">, "role" | "teacherId" | "studentId" | "guardianId">) {
@@ -46,7 +47,9 @@ export async function hasActiveAccess(ctx: QueryCtx, userId: Id<"users">): Promi
   for (const m of memberships) {
     if (!grantsAccess(m)) continue;
     const school = await ctx.db.get(m.schoolId);
-    if (school?.status === "active") return true;
+    if (school && schoolAllowsAccess(school, Date.now())) return true;
   }
-  return false;
+  // Platform operators have no school membership (convex/platform.ts).
+  const operator = await ctx.db.query("platformOperators").withIndex("by_user", (q) => q.eq("userId", userId)).first();
+  return operator?.status === "active";
 }

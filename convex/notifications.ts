@@ -3,7 +3,7 @@
  * Producers write via `notifyUsers` in convex/model/notifications.ts.
  */
 import { v } from "convex/values";
-import { schoolMutation, schoolQuery } from "./core/functions";
+import { schoolMutation, schoolReadMutation, schoolQuery } from "./core/functions";
 import { getInSchool, requirePermission } from "./core/authorization";
 import { notFound } from "./core/errors";
 
@@ -30,7 +30,7 @@ export const unreadCount = schoolQuery({
   },
 });
 
-export const markRead = schoolMutation({
+export const markRead = schoolReadMutation({
   args: { notificationId: v.id("notifications") },
   handler: async (ctx, { notificationId }) => {
     const n = await getInSchool(ctx, "notifications", notificationId, "Notification");
@@ -42,7 +42,7 @@ export const markRead = schoolMutation({
 
 const CLEAR_BATCH = 500;
 
-export const markAllRead = schoolMutation({
+export const markAllRead = schoolReadMutation({
   args: {},
   handler: async (ctx) => {
     const unread = await ctx.db

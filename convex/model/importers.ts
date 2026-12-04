@@ -15,7 +15,7 @@ import { getCurrentAcademicYearId } from "../core/authorization";
 import { AppError } from "../core/errors";
 import { maybeProvider } from "../core/registry";
 import { canonicalLoginId } from "./loginIds";
-import { isLoginIdTaken, reserveAccount } from "./accounts";
+import { isLoginIdTaken, reserveAccount, schoolLoginId } from "./accounts";
 import { counterKeys, ensureCounterAtLeast, nextAdmissionNumber, nextEmployeeId } from "./counters";
 import { IMPORT_SPECS, MAX_IMPORT_ROWS, academicYearMatches, parseDateInput, parseGender, type ImportSpec, type ImportTarget } from "./importSpecs";
 import { writeAudit } from "./audit";
@@ -140,10 +140,13 @@ function dupTracker() {
   };
 }
 
-async function loginIdChecks(ctx: QueryCtx, r: RowReader, loginId: string | undefined, rowNumber: number, track: ReturnType<typeof dupTracker>) {
+async function loginIdChecks(ctx: QueryCtx & { actor: Actor }, r: RowReader, loginId: string | undefined, rowNumber: number, track: ReturnType<typeof dupTracker>) {
   if (!loginId) return;
   track(loginId, (first) => r.errors.push({ field: "loginId", message: `Login ID ${loginId} is repeated (first used on row ${first})` }), rowNumber);
-  if (await isLoginIdTaken(ctx, loginId)) r.errors.push({ field: "loginId", message: `Login ID ${loginId} is already in use` });
+  // Uniqueness is checked on the stored form (with the school code in front in school-scoped schools).
+  let stored: string;
+  try { stored = await schoolLoginId(ctx, ctx.actor.schoolId, loginId); } catch { r.errors.push({ field: "loginId", message: `Login ID ${loginId} is too long` }); return; }
+  if (await isLoginIdTaken(ctx, stored)) r.errors.push({ field: "loginId", message: `Login ID ${loginId} is already in use` });
 }
 
 // ================================================================ students
@@ -259,7 +262,7 @@ export async function analyzeStudents(ctx: Ctx, rows: ImportRowInput[], opts: { 
       if (scholar) {
         const asLogin = canonicalLoginId(scholar.scholarNoKey);
         if (!asLogin) r.errors.push({ field: "scholarNo", message: `Scholar number ${scholar.scholarNo} cannot be used to sign in (letters, digits, . _ - only)` });
-        else if (await isLoginIdTaken(ctx, asLogin)) r.errors.push({ field: "scholarNo", message: `Login ID ${asLogin} (this scholar number) is already in use` });
+        else if (await isLoginIdTaken(ctx, await schoolLoginId(ctx, ctx.actor.schoolId, asLogin, "scholarNo"))) r.errors.push({ field: "scholarNo", message: `Login ID ${asLogin} (this scholar number) is already in use` });
       } else if (!autoScholar && !r.errors.some((e) => e.field === "scholarNo")) {
         r.errors.push({ field: "scholarNo", message: "Scholar number is required to create a sign-in account — students sign in with it" });
       }

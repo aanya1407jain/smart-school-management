@@ -23,6 +23,7 @@ export const core: CoreContributions = {
   tables: [
     "_storage", "users", "authAccounts", "authSessions", "authRefreshTokens", "authVerificationCodes", "authVerifiers", "authRateLimits",
     "schools", "schoolSettings", "schoolModules", "schoolMemberships", "teachers",
+    "platformOperators", "platformAuditLogs", "schoolExports", "leads",
     "academicYears", "classes", "sections",
     "counters", "auditLogs", "files", "notifications", "notices", "events", "bulkAccountJobs", "bulkAccountJobItems", "credentialOtps",
   ],

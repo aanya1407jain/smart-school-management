@@ -43,13 +43,14 @@ import type { Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { schoolAction, schoolMutation, schoolQuery } from "./core/functions";
+import { requireWritable, schoolAction, schoolMutation, schoolQuery } from "./core/functions";
 import { requireActor, type Actor } from "./core/actor";
 import { getCurrentAcademicYearId, getInSchool, requirePermission } from "./core/authorization";
 import { AppError, conflict, forbidden, invalid } from "./core/errors";
 import { fullName } from "./model/academics";
 import { existingAccountFor, initialPasswordFor, isLoginIdTaken, provisionAccount, renameLoginId, reserveAccount, studentLoginId } from "./model/accounts";
 import { writeAudit } from "./model/audit";
+
 
 /**
  * Accounts per processBatch call. Measured on a local Convex backend: ~350 ms
@@ -333,6 +334,7 @@ export const claimBatch = internalMutation({
   args: { callerMembershipId: v.optional(v.id("schoolMemberships")), jobId: v.id("bulkAccountJobs") },
   handler: async (ctx, { callerMembershipId, jobId }) => {
     const actor = await requireActor(ctx, callerMembershipId);
+    await requireWritable(ctx, actor.schoolId); // a job started before the school became read-only stops here
     const job = await loadJob({ ...ctx, actor }, jobId);
     if (job.status !== "running") return { items: [], done: true, status: job.status };
     const now = Date.now();
