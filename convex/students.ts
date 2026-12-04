@@ -24,7 +24,7 @@ import { auditDiff, writeAudit } from "./model/audit";
 import { compareRosterEntries, renumberSections } from "./model/rollNumbers";
 import { nextAdmissionNumber } from "./model/counters";
 import { assertScholarNoAvailable, parseScholarNo, possibleDuplicates, scholarForNewStudent, syncScholarCounter } from "./model/scholarNumbers";
-import { renameLoginId } from "./model/accounts";
+import { renameLoginId, schoolLoginId } from "./model/accounts";
 import { canonicalLoginId } from "./model/loginIds";
 import { activeStudentRecordIds, enrolledInSection, enrolledStudents } from "./model/studentCounts";
 import { enabledList, moduleStateOf } from "./model/modules";
@@ -390,7 +390,7 @@ export const updateStudentProfile = studentsMutation({
         if (!scholar) throw invalid("This student signs in with their scholar number, so it cannot be removed.", { scholarNo: "Required: used to sign in" });
         const login = canonicalLoginId(scholar.scholarNoKey);
         if (!login) throw invalid("This scholar number cannot be used to sign in (letters, digits, . _ - only).", { scholarNo: "Not usable as a Login ID" });
-        await renameLoginId(ctx, account, login);
+        await renameLoginId(ctx, account, await schoolLoginId(ctx, ctx.actor.schoolId, login, "scholarNo"));
       }
       patch.scholarNo = scholar?.scholarNo;
       patch.scholarNoKey = scholar?.scholarNoKey;

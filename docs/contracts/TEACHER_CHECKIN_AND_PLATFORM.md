@@ -171,60 +171,172 @@ const photo = await openSelfie(checkInId);
 
 ---
 
-## Part B — SIH-style login with school code (CONTRACT; backend next)
+## Part B — SIH-style login with school code (backend, tests, hook + mock DONE locally — NOT yet on the dev deployment; the screen is the UI owner's)
 
-Route: `/login` (replaces the current form; keep the demo-account helper).
+Route: `/login` — the new form replaces the current one. Keep the demo-account helper: picking a persona should fill code `ASTER`, the Login ID, the password and the matching tab (persona `role` → tab).
 
-UI: three tabs — **School (Admin)**, **Teacher**, **Student**. Each tab has the same fields:
+UI: three tabs — **School** (admin), **Teacher**, **Student** — with the same fields:
 
 | Field | Notes |
 |---|---|
-| School code | 4–10 chars, upper-case, e.g. `ASTER`. Remember the last one on the device. |
-| Login ID | Admin: `ADMIN-001`; Teacher: `TCH-00012`; Student: scholar number |
+| School code | 3–10 letters/digits, starting with a letter, upper-case (e.g. `ASTER`). Prefilled from the last code used on this device. Hidden when `options.schoolCode === "hidden"`. |
+| Login ID | School/Teacher: "Login ID" (`ADMIN-001`, `TCH-00012`); Student: "Scholar number". Labels/placeholders come from `LOGIN_TABS`. |
 | Password | Show/hide toggle |
 
-Hook (will be in `src/features/auth/login-contract.ts`):
+Hook: `src/features/auth/school-login.ts`
 
 ```ts
-const { signIn, lookupSchool } = useSchoolLogin();
-await lookupSchool("ASTER") // → { found: true, name: "Aster Academy", logoUrl: string|null, status: "active"|"trial"|"read_only"|"suspended" } | { found: false }
-await signIn({ schoolCode, loginId, password, role: "admin" | "teacher" | "student" })
-// throws: "INVALID_CREDENTIALS" | "SCHOOL_NOT_FOUND" | "SCHOOL_SUSPENDED" | "WRONG_ROLE_TAB"
+import { useSchoolLogin, LOGIN_TABS, SchoolLoginError } from "@/features/auth/school-login";
+const { options, lookupSchool, signIn, rememberedCode, mode } = useSchoolLogin();
+
+options        // { schoolCode: "required" | "hidden" } | undefined (loading)
+await lookupSchool("aster")
+// → { found: true, code: "ASTER", name, shortName, logoUrl: string|null, status: "active"|"suspended"|"archived", scoped: boolean }
+// | { found: false }            (debounce ~350 ms while typing)
+await signIn({ schoolCode, loginId, password, tab: "admin" | "teacher" | "student" })
+// → "passwordChange"  (temporary password: page sends them to set a new one)
+// → { role }          (signed in; the page's "signed in → workspace" effect routes them)
+// throws SchoolLoginError with .code:
+//   "SCHOOL_CODE_REQUIRED" | "SCHOOL_NOT_FOUND" | "SCHOOL_SUSPENDED" | "INVALID_CREDENTIALS" | "WRONG_ROLE_TAB"
+//   .message is ready to show, e.g. "This is a teacher account — use the Teacher tab."
+rememberedCode // last code used on this device ("" if none)
+mode           // "mock" | "live"
 ```
 
-- Show the school name under the code field once `lookupSchool` finds it.
-- `WRONG_ROLE_TAB`: "This is a teacher account — use the Teacher tab."
+- Show the school name under the code field once `lookupSchool` finds it; "No school has this code" when not.
+- `WRONG_ROLE_TAB`: the hook signs the person out again before throwing.
+- **Important:** `/login` currently redirects as soon as someone is signed in. That redirect must wait while `signIn` is running (e.g. skip it while a `signingIn` flag is true), otherwise a wrong-tab sign-in briefly lands on the dashboard before the tab check finishes.
 - Errors never say whether the ID or the password was wrong.
-- Self-hosted builds (one school): hide the School code field (`useSchoolLogin().singleSchool === true`).
 
-## Part C — Platform console (CONTRACT; backend next)
+### Running it locally
 
-Hidden route: `/platform` (separate login for platform operators; not linked anywhere).
+`NEXT_PUBLIC_MOCK_SCHOOL_LOGIN=1 npm run dev` (with the dev `.env.local`). The school lookup is mocked; signing in uses the real demo accounts.
 
-| Screen | Data |
+| Mock code | Behaviour |
 |---|---|
-| Schools list | `{ schoolId, code, name, status, plan: "trial"|"paid"|"self_hosted", trialEndsAt|null, students, teachers, createdAt }[]` + search + status filter |
-| Create school | form: `name, code, city, state, board, adminName, adminPhone, modules: ModuleKey[], plan, trialDays (default 120)` → returns `{ schoolId, adminLoginId, tempPassword }` (show once, copy button) |
-| School detail | info + actions: **Extend trial** (+days), **Make read-only**, **Suspend**, **Reactivate**, **Export data** (downloads zip), **Delete** (type the code to confirm; only after export) |
-| Modules | toggle per school: `students, academics, attendance, finance, administration` |
+| `ASTER` | Aster Academy — the real demo school (plain IDs). All demo accounts sign in. |
+| `BLUEBELL` | Active, school-scoped. (Lookup only — no real accounts behind it until the backend is deployed.) |
+| `PAUSED` | Suspended → `SCHOOL_SUSPENDED` |
+| anything else | `SCHOOL_NOT_FOUND` |
 
-## Part D — Trial screens (CONTRACT; backend next)
+Use `mode === "mock"` to show a small "mock lookup" badge. Without the flag the hook is in live mode, which does not work yet because the live queries (`schools.signInOptions`, `schools.findBySchoolCode`) are not on the dev deployment yet. Going live needs a Convex push (owner's approval).
 
-The session will expose `school.lifecycle`:
+### How Login IDs stay unique across schools (backend)
+
+- `schools.loginCode` (unique) + `schools.loginScope: "school"`. A scoped school stores every Login ID as `CODE.LOCALID` (e.g. `ASTER.TCH-00012`); people never type or see the prefix — sign-in joins code + ID (`convex/auth.ts`), so two schools can both issue `S1001`.
+- Schools without `loginScope` (the existing school, self-hosted) keep plain IDs; no migration.
+- `internal.schools.setLoginCode({ schoolId, code, scoped })` sets a code (audited). Scoping is refused once a school has accounts, and a scoped school's code is locked.
+- Tests: `tests/convex/school-code-login.test.ts`.
+
+## Part C — Platform console (backend, tests, hooks + mock DONE locally — NOT yet on the dev deployment; screens are the UI owner's)
+
+Who: platform operators (our own team), never school staff. They sign in on the normal `/login` page with **School code `PLATFORM`** + their Login ID (`OPS-001`), or on a dedicated `/platform` sign-in page using `usePlatformSession().signIn`. Operators are created from the CLI only (see "Running it" below).
+
+Hooks: `src/features/platform/platform-api.ts`
 
 ```ts
-{ status: "active" | "trial" | "read_only" | "suspended", trialEndsAt: number|null, daysLeft: number|null, readOnlySince: number|null }
+const session = usePlatformSession();
+// session.status: "loading" | "signedOut" | "notOperator" | "passwordChangeRequired" | "signedIn"
+// session.operator: { displayName, loginId: "OPS-001", schoolCode: "PLATFORM" } | null
+// session.signIn({ loginId, password }) · session.signOut() · session.changePassword(current, next)
+
+const rows = usePlatformSchools({ search?, status?: "active"|"trial"|"read_only"|"suspended" });
+// [{ schoolId, code, name, city, state, status, reason, plan: "trial"|"paid"|"self_hosted",
+//    trialEndsAt|null, daysLeft|null, students, teachers, createdAt, deleted: null|"purging"|"purged" }]
+
+const school = usePlatformSchool(schoolId);   // undefined = loading, null = not found
+// row fields + { lifecycle, board, phone, email, address, scopedLoginIds, modules: ModuleKey[],
+//   admins: [{ displayName, loginId, status }], licence|null, lastExportAt|null,
+//   exports: [{ exportId, createdAt, rows, bytes }], log: [{ at, action, summary, by }], canDelete }
+
+const act = usePlatformActions();
+await act.createSchool({ name, code, city, state, board?, adminName, adminEmail?, adminPhone?,
+                         modules?: ModuleKey[], plan: "trial"|"paid", trialDays? /* default 120 */, leadId? })
+// → { schoolId, schoolCode: "ASTER", adminLoginId: "ADMIN-001", temporaryPassword }  ← show ONCE with a copy button
+await act.extendTrial(schoolId, days)        // trial schools only
+await act.setPlan(schoolId, "paid" | "trial" | "self_hosted", trialDays?)
+await act.makeReadOnly(schoolId, reason?)    // view + export only, until reactivated
+await act.suspend(schoolId, reason?)         // no sign-in at all
+await act.reactivate(schoolId)               // undoes read-only/suspend (an expired trial also needs extend or "paid")
+await act.setModules(schoolId, modules)
+await act.exportSchool(schoolId)             // → { url, rows, bytes } — download link (JSON lines)
+await act.deleteSchool(schoolId, typedCode)  // only when school.canDelete (suspended + exported in the last 7 days)
+
+const leads = usePlatformLeads(status?);     // website requests (MARKETING_SITE.md)
+await act.updateLead(leadId, "new"|"contacted"|"converted"|"closed", note?)
+const log = usePlatformAuditLog();           // everything operators did
 ```
 
-| Status | UI |
-|---|---|
-| `trial`, daysLeft > 14 | small pill in the top bar "Trial · N days left" |
-| `trial`, daysLeft ≤ 14 | amber banner on every page "Your trial ends on DATE. Contact us to continue." |
-| `read_only` | red banner "Trial ended — read-only. You can view and export, not change." Disable save buttons (hook: `useCanWrite()` → false) |
-| `suspended` | full page `/suspended`: "This school's access is paused." + contact + (admin only) "Download your data" |
+Errors throw with `data.code` and a ready-to-show `data.message` (`INVALID_ARGUMENT` also has `data.fields`, e.g. `{ code: "Taken" }`).
 
-Timeline: 4 months trial → read-only for 30 days → suspended → data exported and deleted
-after notice.
+| Screen | Uses |
+|---|---|
+| Sign-in / change first password | `usePlatformSession` |
+| Schools list (search + status filter) | `usePlatformSchools` |
+| Create school (from scratch or from a website request) | `act.createSchool` → show the one-time credentials |
+| School detail + actions | `usePlatformSchool` + `act.*`; Delete only when `canDelete`, asking for the code to be typed |
+| Website requests | `usePlatformLeads`, `act.updateLead`, "Create school" pre-filled from a request (`leadId`) |
+| Activity | `usePlatformAuditLog` |
+
+**Mock** (`NEXT_PUBLIC_MOCK_PLATFORM=1`): sign in with `OPS-001` + any password. Schools: ASTER (trial, 87 days left), BLUEBELL (paid), CEDAR (trial ended → read-only), PAUSED (suspended). Two website requests. Every action works in memory (a page refresh resets it).
+
+## Part D — Trial / read-only / suspended (backend, tests, hook DONE locally)
+
+Hook: `src/features/school-lifecycle/lifecycle.ts`
+
+```ts
+const lifecycle = useSchoolLifecycle();    // from the session; null for demo data / signed out
+// { status: "active"|"trial"|"read_only"|"suspended", plan, reason, trialEndsAt, licenceExpiresAt,
+//   daysLeft, readOnlySince, suspendsAt }
+const canWrite = useCanWrite();            // false → disable save buttons
+const notice = lifecycleNotice(lifecycle); // final copy: { kind: "pill"|"banner"|"page", tone, text, title? } | null
+isReadOnlyError(e)                         // a save failed with SCHOOL_READ_ONLY → show the banner text
+```
+
+| `lifecycleNotice` | Show |
+|---|---|
+| `pill` | small pill in the top bar, e.g. "Trial · 87 days left" (trial with more than 14 days) |
+| `banner` + `warning` | amber banner on every page: trial or licence ends within 14 days |
+| `banner` + `danger` | red banner: read-only ("Trial ended — read-only. You can view and export, not change. Access ends on …") |
+| `page` | full page: "This school's access is paused." (normally unreachable — suspended schools cannot sign in; the sign-in page already shows "access is paused" via the school-code lookup) |
+
+Timeline (automatic, decided by dates on the server): trial **120 days** → **read-only 30 days** → **suspended**. Then an operator exports and deletes (Part C). Operators can extend, convert to paid, make read-only or suspend at any time.
+
+The server enforces it whatever the UI shows: every change is refused with `SCHOOL_READ_ONLY` while read-only; marking notifications read and opening audited files still work; a suspended school gets no session.
+
+**Mock**: `NEXT_PUBLIC_MOCK_LIFECYCLE=trial | trial_ending | read_only | suspended` forces that state for whoever is signed in (UI only — the server is unaffected).
+
+## Part E — Licence for self-hosted schools (backend, tests, hook DONE locally)
+
+A self-hosted school receives a licence text from us and pastes it into **Settings → Licence** (admins only).
+
+Hook: `src/features/licence/use-licence.ts`
+
+```ts
+const { status, install } = useLicence();
+// status: { lifecycle, licence: { licenceId, holder, issuedAt, expiresAt|null, modules, maxStudents|null, installedAt } | null,
+//           activeStudents|null, overStudentLimit }
+await install(licenceText)   // → { licenceId, expiresAt }; refused with a ready-to-show message
+```
+
+- Show: holder, valid until (or "No end date"), modules, student limit (warn when `overStudentLimit`).
+- Installing works while read-only — that is how an expired school recovers.
+- A school with plan "self_hosted" and no licence is read-only ("No licence installed").
+
+**Mock** (`NEXT_PUBLIC_MOCK_LICENCE=1`): any text starting `ATRIUM-LICENCE-1.` installs a one-year licence.
+
+### Running it (operator / provider)
+
+CLI-only (internal functions). Each needs the owner's approval on a real deployment.
+
+| Command | What it does |
+|---|---|
+| `npx convex run platform:createOperator '{"displayName":"Asha (Support)"}'` | New operator → `PLATFORM` / `OPS-001` / temporary password |
+| `npx convex run platform:setOperatorStatus '{"loginId":"OPS-001","status":"disabled"}'` | Disable / enable an operator |
+| `npx tsx scripts/licence/keygen.ts <private-key-file>` | Once: creates the signing key pair, prints `LICENCE_PUBLIC_KEY` |
+| `npx tsx scripts/licence/sign.ts <private-key-file> '<payload JSON>'` | Issue a licence (payload format in `convex/model/licenceFormat.ts`) |
+| `npx convex env set LICENCE_PUBLIC_KEY <value>` | On each self-hosted deployment |
+| `npx convex run licence:installFromCli '{"licenceText":"ATRIUM-LICENCE-1...."}'` | Install when the admin cannot sign in |
 
 ---
 
