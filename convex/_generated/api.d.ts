@@ -10,6 +10,7 @@
 
 import type * as academicYearMaintenance from "../academicYearMaintenance.js";
 import type * as academics from "../academics.js";
+import type * as account from "../account.js";
 import type * as accounts from "../accounts.js";
 import type * as admissionRegister from "../admissionRegister.js";
 import type * as attendance from "../attendance.js";
@@ -75,7 +76,6 @@ import type * as model_studentProviders from "../model/studentProviders.js";
 import type * as model_studentRecords from "../model/studentRecords.js";
 import type * as notices from "../notices.js";
 import type * as notifications from "../notifications.js";
-import type * as account from "../account.js";
 import type * as profile from "../profile.js";
 import type * as reports from "../reports.js";
 import type * as rollNumberMaintenance from "../rollNumberMaintenance.js";
@@ -108,6 +108,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   academicYearMaintenance: typeof academicYearMaintenance;
   academics: typeof academics;
+  account: typeof account;
   accounts: typeof accounts;
   admissionRegister: typeof admissionRegister;
   attendance: typeof attendance;
@@ -173,7 +174,6 @@ declare const fullApi: ApiFromModules<{
   "model/studentRecords": typeof model_studentRecords;
   notices: typeof notices;
   notifications: typeof notifications;
-  account: typeof account;
   profile: typeof profile;
   reports: typeof reports;
   rollNumberMaintenance: typeof rollNumberMaintenance;

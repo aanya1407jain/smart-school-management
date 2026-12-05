@@ -1,9 +1,4 @@
 "use client";
-/**
- * Shows freshly issued Login IDs + first passwords exactly once. Nothing is
- * stored client-side; closing the dialog discards the passwords (an
- * administrator can reset a lost one: convex/credentials.ts).
- */
 import { useState } from "react";
 import { Check, Copy, Download, ShieldAlert } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
@@ -13,8 +8,8 @@ export type IssuedCredential = { loginId: string; displayName: string; temporary
 export type FailedCredential = { displayName: string; error: string };
 
 export function CredentialsModal({
-  open, onClose, credentials, failures = [], title = "Account credentials",
-}: { open: boolean; onClose: () => void; credentials: IssuedCredential[]; failures?: FailedCredential[]; title?: string }) {
+  open, onCloseAction, credentials, failures = [], title = "Account credentials",
+}: { open: boolean; onCloseAction: () => void; credentials: IssuedCredential[]; failures?: FailedCredential[]; title?: string }) {
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (key: string, text: string) => {
     try {
@@ -34,14 +29,14 @@ export function CredentialsModal({
   return (
     <Modal
       open={open}
-      onOpenChange={(o) => { if (!o) onClose(); }}
+      onOpenChange={(o) => { if (!o) onCloseAction(); }}
       title={title}
       description="Share these privately with each person. Only administrators can change a password later."
       size="lg"
       footer={
         <>
-          {credentials.length > 0 && <Button variant="outline" onClick={download}><Download className="h-4 w-4" /> Download CSV</Button>}
-          <Button onClick={onClose}>Done</Button>
+          {credentials.length > 0 && <Button variant="outline" onClick={download}><Download className="h-4 w-4" /> Download Excel</Button>}
+          <Button onClick={onCloseAction}>Done</Button>
         </>
       }
     >

@@ -339,8 +339,8 @@ export function PeoplePanel({ kind, canAdd }: { kind: Kind; canAdd: boolean }) {
       />
 
       {runJob && <BulkAccountRun jobId={runJob.id} autoPrepare={runJob.autoPrepare} onClose={() => { setRunJob(null); setSelection(EMPTY); }} />}
-      <CredentialsModal open={!!issued} onClose={() => setIssued(null)} credentials={issued ?? []} />
-      <PasswordResetDialog target={resetting} onClose={() => setResetting(null)} />
+      <CredentialsModal open={!!issued} onCloseAction={() => setIssued(null)} credentials={issued ?? []} />
+      <PasswordResetDialog target={resetting} onCloseAction={() => setResetting(null)} />
       {canAdd && <AddPersonModal kind={kind} open={adding} onClose={() => setAdding(false)} onIssued={(c) => setIssued(c)} />}
     </Card>
   );

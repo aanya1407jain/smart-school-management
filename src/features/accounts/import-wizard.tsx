@@ -388,7 +388,7 @@ export function ImportWizard({ allowed, canCreateAccounts }: { allowed: ImportTa
         </div>
       )}
 
-      <CredentialsModal open={showCreds} onClose={() => setShowCreds(false)} credentials={issued} failures={failures} title="Imported account credentials" />
+      <CredentialsModal open={showCreds} onCloseAction={() => setShowCreds(false)} credentials={issued} failures={failures} title="Imported account credentials" />
     </Card>
   );
 }
@@ -399,4 +399,3 @@ function columnName(index: number): string {
   while (n > 0) { const r = (n - 1) % 26; out = String.fromCharCode(65 + r) + out; n = Math.floor((n - 1) / 26); }
   return out;
 }
-

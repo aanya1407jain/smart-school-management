@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Save, ShieldCheck } from "lucide-react";
+import { Lock, Save, ShieldCheck } from "lucide-react";
 import { services } from "@/lib/services";
 import { useQuery } from "@/lib/hooks/use-query";
 import { useMutation } from "@/lib/hooks/use-mutation";
@@ -23,6 +23,19 @@ export function ProfilePage() {
           <AccountCard displayName={p.displayName} loginId={viewer?.loginId ?? "—"} email={p.email} phone={p.phone} roleLabel={p.title ?? ROLE_LABELS[p.role]} canRename={p.role === "admin"} />
         )}
       </QueryView>
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-paper-soft p-2 text-sapphire">
+            <Lock className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-sapphire">Password & Security</h3>
+            <p className="mt-1 text-[13px] text-ink-muted">
+              Self-service password changes are disabled for school security. If you need a new password, please contact your School Admin to issue a one-time reset.
+            </p>
+          </div>
+        </div>
+      </Card>
       {user.role === "teacher" && user.teacherId && <TeacherProfileView teacherId={user.teacherId} self />}
       {user.role === "student" && studentId && (
         <div>
@@ -62,4 +75,3 @@ function AccountCard({ displayName, loginId, email, phone, roleLabel, canRename 
     </Card>
   );
 }
-

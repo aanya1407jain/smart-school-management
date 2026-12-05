@@ -134,7 +134,7 @@ export function CredentialsLookup() {
         </Card>
       )}
       <AccountDetails membershipId={open} onClose={() => setOpen(null)} onReset={(t) => { setOpen(null); setResetting(t); }} />
-      <PasswordResetDialog target={resetting} onClose={() => setResetting(null)} />
+      <PasswordResetDialog target={resetting} onCloseAction={() => setResetting(null)} />
     </div>
   );
 }
