@@ -7,9 +7,15 @@ Who does what:
 - **Apoorva (UI)**: the screens. Build against the hooks below. You never call Convex directly,
   and you never need backend access.
 
-Status: **Part A is built and tested** (backend + hooks + mock + baseline screens).
-Parts B–D are fixed contracts: build the screens against them. The backend follows in the
-same shapes.
+Status (5 Dec 2026): **backend for Parts A–E is on the dev deployment. Screens built locally (not committed):**
+
+| Part | Screen | Code |
+|---|---|---|
+| A | Teacher check-in, principal review (baseline) | `src/features/attendance/check-in/*.tsx` |
+| B | `/login`: School / Teacher / Student tabs + School code (code `PLATFORM` → operator sign-in) | `src/features/auth/login-screen.tsx` |
+| C | Platform console: `/platform`, `/platform/schools`, `/platform/schools/new`, `/platform/schools/[schoolId]`, `/platform/requests`, `/platform/activity` | `src/features/platform/console/` |
+| D | Trial pill (top bar) and trial-ending / read-only banner (principal/admin only), paused page (everyone) | `src/features/school-lifecycle/lifecycle-notice.tsx` (used by `app-shell.tsx`, `topbar.tsx`) |
+| E | Settings → Licence tab (self-hosted schools; `/admin/settings#licence`) | `src/features/licence/licence-panel.tsx` |
 
 ---
 

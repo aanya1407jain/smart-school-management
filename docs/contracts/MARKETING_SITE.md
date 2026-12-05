@@ -1,8 +1,8 @@
 # Brief — Public website (marketing) for Atrium
 
 **For:** Apoorva and Trisha (website pages and screens).
-**Backend parts** (lead form, public module list): built by the backend lead (locally; not yet on the dev deployment). Hooks with mocks are in `src/features/marketing/site-api.ts` (§11).
-**Status:** website pages not built yet (UI owners). Backend + hooks done locally.
+**Backend parts** (lead form, public module list): built by the backend lead and on the dev deployment. Hooks with mocks are in `src/features/marketing/site-api.ts` (§11).
+**Status (5 Dec 2026):** website built locally (not committed): home sections, `/features` + 5 module pages, `/pricing`, `/faq`, `/get-started`. Code: `src/features/landing/more.tsx`, `src/features/marketing/*`. Backend + hooks on dev.
 
 ---
 

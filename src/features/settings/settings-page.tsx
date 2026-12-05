@@ -14,6 +14,9 @@ import { FormError } from "@/features/shared/form-error";
 import { LogoMark } from "@/components/brand/logo";
 import { formatDate } from "@/lib/utils/dates";
 import { useMemo } from "react";
+import { useSchoolLifecycle } from "@/features/school-lifecycle/lifecycle";
+import { LICENCE_MOCK } from "@/features/licence/use-licence";
+import { LicencePanel } from "@/features/licence/licence-panel";
 
 // Demo-dataset edits (internal demo personas only; live schools use the Convex settings below).
 const demoUpdateInfo = (input: SchoolInfoInput) => requireDemo().school.updateInfo(input);
@@ -22,6 +25,17 @@ const demoUpdateSettings = (settings: SchoolSettings) => requireDemo().school.up
 export function SettingsPage() {
   const { dataSource } = useSession();
   const live = dataSource === "live";
+  // Licence tab: self-hosted schools (or the licence mock). Opened directly by /admin/settings#licence.
+  const lifecycle = useSchoolLifecycle();
+  const showLicence = LICENCE_MOCK || lifecycle?.plan === "self_hosted";
+  const [tab, setTab] = useState("school");
+  useEffect(() => {
+    if (!showLicence) return;
+    const sync = () => { if (window.location.hash === "#licence") setTab("licence"); };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [showLicence]);
 
   // Live Convex queries
   const liveCurrent = useSchoolQuery(api.schools.current, live ? {} : "skip");
@@ -82,8 +96,8 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="School information, academic year, general rules and notification preferences." />
       <QueryView query={queryState}>
         {(d) => (
-          <Tabs defaultValue="school">
-            <TabsList items={[{ value: "school", label: "School information" }, { value: "year", label: "Academic year" }, { value: "general", label: "General" }, { value: "notifications", label: "Notifications" }, { value: "data", label: live ? "System status" : "Demo data" }]} />
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList items={[{ value: "school", label: "School information" }, { value: "year", label: "Academic year" }, { value: "general", label: "General" }, { value: "notifications", label: "Notifications" }, ...(showLicence ? [{ value: "licence", label: "Licence" }] : []), { value: "data", label: live ? "System status" : "Demo data" }]} />
             <TabsContent value="school"><SchoolInfo initial={d.school} /></TabsContent>
             <TabsContent value="year">
               <Card className="p-6">
@@ -98,6 +112,7 @@ export function SettingsPage() {
             </TabsContent>
             <TabsContent value="general"><GeneralSettings initial={d.school.settings} gradingScheme={d.gradingScheme} /></TabsContent>
             <TabsContent value="notifications"><NotificationSettings initial={d.school.settings} /></TabsContent>
+            {showLicence && <TabsContent value="licence"><LicencePanel /></TabsContent>}
             <TabsContent value="data"><DemoData /></TabsContent>
           </Tabs>
         )}
@@ -110,6 +125,17 @@ function SchoolInfo({ initial }: { initial: SchoolInfoInput }) {
   const { toast } = useToast();
   const { dataSource } = useSession();
   const live = dataSource === "live";
+  // Licence tab: self-hosted schools (or the licence mock). Opened directly by /admin/settings#licence.
+  const lifecycle = useSchoolLifecycle();
+  const showLicence = LICENCE_MOCK || lifecycle?.plan === "self_hosted";
+  const [tab, setTab] = useState("school");
+  useEffect(() => {
+    if (!showLicence) return;
+    const sync = () => { if (window.location.hash === "#licence") setTab("licence"); };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [showLicence]);
   const [form, setForm] = useState<SchoolInfoInput>({ name: initial.name, tagline: initial.tagline, address: initial.address, phone: initial.phone, email: initial.email, website: initial.website, affiliation: initial.affiliation, principalName: initial.principalName });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,6 +207,17 @@ function GeneralSettings({ initial, gradingScheme }: { initial: SchoolSettings; 
   const { toast } = useToast();
   const { dataSource } = useSession();
   const live = dataSource === "live";
+  // Licence tab: self-hosted schools (or the licence mock). Opened directly by /admin/settings#licence.
+  const lifecycle = useSchoolLifecycle();
+  const showLicence = LICENCE_MOCK || lifecycle?.plan === "self_hosted";
+  const [tab, setTab] = useState("school");
+  useEffect(() => {
+    if (!showLicence) return;
+    const sync = () => { if (window.location.hash === "#licence") setTab("licence"); };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [showLicence]);
   const [s, setS] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -236,6 +273,17 @@ function NotificationSettings({ initial }: { initial: SchoolSettings }) {
   const { toast } = useToast();
   const { dataSource } = useSession();
   const live = dataSource === "live";
+  // Licence tab: self-hosted schools (or the licence mock). Opened directly by /admin/settings#licence.
+  const lifecycle = useSchoolLifecycle();
+  const showLicence = LICENCE_MOCK || lifecycle?.plan === "self_hosted";
+  const [tab, setTab] = useState("school");
+  useEffect(() => {
+    if (!showLicence) return;
+    const sync = () => { if (window.location.hash === "#licence") setTab("licence"); };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [showLicence]);
   const [s, setS] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

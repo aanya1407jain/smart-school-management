@@ -175,7 +175,7 @@ export function Modules() {
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <h2 className="max-w-[560px] text-[36px] font-semibold leading-[1.05] tracking-[-0.045em] text-ink sm:text-[46px]">Every daily job, built in and connected.</h2>
-          <p className="max-w-[380px] text-[16px] leading-relaxed text-ink-muted">Mark a student absent and the parent portal, the report and the principal&apos;s dashboard all update. Nothing to copy twice.</p>
+          <p className="max-w-[380px] text-[16px] leading-relaxed text-ink-muted">Mark a student absent and the student&apos;s own account, the report and the principal&apos;s dashboard all update. Nothing to copy twice.</p>
         </Reveal>
         <Reveal className="mt-12 grid gap-3 md:grid-cols-6 [&>*]:min-w-0">
           <Tile className="md:col-span-3" title="Attendance" text="A register that takes ten seconds. Late, absent and leave are one tap each." icon="attendance" tint="bg-[#E8F7EE] text-[#157F3C]"><AttendanceToy /></Tile>
@@ -271,10 +271,10 @@ export function Security() {
           <p className="mt-4 max-w-[440px] text-[16px] leading-relaxed text-white/60">Hiding a button is not security. Atrium checks every request on the server.</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             {[
-              ["Roles checked on the server", "Every function re-checks who is asking."],
-              ["Sessions in httpOnly cookies", "Tokens never sit in page scripts."],
-              ["An audit log of every change", "Sign-ins, receipts, resets, exports."],
-              ["Modules per school", "Turn off what your plan does not include."],
+              ["Checked on the server", "Every request re-checks who is asking, not just what the screen hides."],
+              ["An audit log of every change", "Who changed what: sign-ins, receipts, resets, exports."],
+              ["Each school kept separate", "One school's data is never shown to another school."],
+              ["Your data, exportable", "Your school's data can be exported."],
             ].map(([t, d]) => (
               <li key={t} className="rounded-2xl bg-white/[0.05] p-4 ring-1 ring-inset ring-white/10"><p className="flex items-center gap-2 text-[14px] font-medium"><Check className="h-4 w-4 text-marigold" />{t}</p><p className="mt-1 text-[13px] text-white/55">{d}</p></li>
             ))}
@@ -309,10 +309,25 @@ export function Closing({ signedIn, home }: { signedIn: boolean; home: string })
         <div aria-hidden className="float-y absolute bottom-8 left-[14%] hidden rounded-2xl bg-white p-2 shadow-lift [animation-delay:-3s] md:block"><IconTile name="exams" size="lg" live /></div>
         <div aria-hidden className="float-y absolute bottom-10 right-[16%] hidden rounded-2xl bg-white p-2 shadow-lift [animation-delay:-2.2s] md:block"><IconTile name="notices" size="lg" live /></div>
         <h2 className="mx-auto max-w-[620px] text-[38px] font-semibold leading-[1.02] tracking-[-0.05em] text-ink sm:text-[56px]">Your school day, sorted by 9 a.m.</h2>
-        <p className="mx-auto mt-4 max-w-[460px] text-[16px] text-ink/70">Sign in with the Login ID from your school office. Add Atrium to your home screen and it works like an app.</p>
-        <Link href={signedIn ? home : "/login"} className="group mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
-          {signedIn ? "Open your dashboard" : "Sign in to your school"} <ArrowRight className="icon-nudge h-4 w-4" />
-        </Link>
+        {signedIn ? (
+          <>
+            <p className="mx-auto mt-4 max-w-[460px] text-[16px] text-ink/70">Add Atrium to your home screen and it works like an app.</p>
+            <Link href={home} className="group mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
+              Open your dashboard <ArrowRight className="icon-nudge h-4 w-4" />
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="mx-auto mt-4 max-w-[460px] text-[16px] text-ink/70">Try it with your own school, or ask us to show you around first.</p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+              <Link href="/get-started?kind=trial" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
+                Request a free trial <ArrowRight className="icon-nudge h-4 w-4" />
+              </Link>
+              <Link href="/get-started?kind=demo" className="inline-flex h-12 items-center rounded-xl bg-white px-6 text-[15px] font-medium text-ink shadow-card transition-colors hover:bg-surface-2">Book a demo</Link>
+            </div>
+            <p className="mt-4 text-[13.5px] text-ink/70">Already using Atrium? <Link href="/login" className="font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">Sign in</Link></p>
+          </>
+        )}
       </Reveal>
     </section>
   );
@@ -326,6 +341,10 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-ink-muted">
           <span className="flex items-center gap-2"><span className="live-dot h-2 w-2 rounded-full bg-mint text-mint" /> All systems normal</span>
           <span>Local time <Clock /></span>
+          <Link href="/features" className="hover:text-ink">Features</Link>
+          <Link href="/pricing" className="hover:text-ink">Pricing</Link>
+          <Link href="/faq" className="hover:text-ink">FAQ</Link>
+          <Link href="/get-started?kind=demo" className="hover:text-ink">Contact</Link>
           <Link href="/login" className="hover:text-ink">Sign in</Link>
           <Link href="/verify/tc" className="hover:text-ink">Verify a certificate</Link>
         </div>

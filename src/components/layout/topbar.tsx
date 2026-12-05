@@ -21,6 +21,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@convex/_generated/api";
 import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import type { NotificationCategory } from "@/types/core";
+import { LifecyclePill } from "@/features/school-lifecycle/lifecycle-notice";
 
 const AREA_LABEL: Record<string, string> = { admin: "Administration", teacher: "Teacher", student: "Student portal" };
 const SUBPAGE_LABEL: Record<string, string> = { new: "New", edit: "Edit" };
@@ -247,6 +248,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             ))}
           </ol>
         </nav>
+        <LifecyclePill />
         <AskTrigger />
         {live ? <LiveNotificationBell /> : <NotificationBell />}
         <ProfileMenu />

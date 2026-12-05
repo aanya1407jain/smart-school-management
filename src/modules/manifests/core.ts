@@ -30,6 +30,19 @@ export const core: CoreContributions = {
   routes: [
     page("/", [], [], "Entry point; redirects to sign-in or the user's workspace."),
     page("/login", [], [], "Sign-in page."),
+    page("/features", [], [], "Public website: modules overview for prospective schools."),
+    page("/features/[module]", [], [], "Public website: one page per sellable module (static copy)."),
+    page("/pricing", [], [], "Public website: free trial and licence tiers (no prices)."),
+    page("/faq", [], [], "Public website: frequently asked questions."),
+    page("/get-started", [], [], "Public website: trial / demo request form (leads.submit, rate-limited)."),
+    // Platform console (our own operators, never school staff). No school role opens it; every
+    // convex/platform.ts function calls requireOperator, so these pages show nothing to anyone else.
+    page("/platform", [], [], "Platform operator sign-in (school code PLATFORM)."),
+    page("/platform/schools", [], [], "Platform console: schools list (requireOperator on the server)."),
+    page("/platform/schools/new", [], [], "Platform console: create a school (requireOperator on the server)."),
+    page("/platform/schools/[schoolId]", [], [], "Platform console: school detail and actions (requireOperator on the server)."),
+    page("/platform/requests", [], [], "Platform console: website requests (requireOperator on the server)."),
+    page("/platform/activity", [], [], "Platform console: operator audit log (requireOperator on the server)."),
     page("/account", ["profile:read:own"], ["admin", "teacher", "student"]),
     // Any signed-in person (also one still on a temporary password, who has no viewer yet): convex/account.ts changePassword.
     page("/set-password", [], [], "Set or change your own password; forced after an issued temporary password."),

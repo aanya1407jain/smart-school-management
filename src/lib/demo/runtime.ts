@@ -101,9 +101,16 @@ export interface DemoRuntime {
   slots: Readonly<Record<string, ComponentType<Record<string, unknown>>>>;
 }
 
+/**
+ * NEXT_PUBLIC_DEMO_DATA=0 turns the demo layer off in this build: Aster Academy's
+ * accounts then behave like any real school's (live Convex data only), exactly as
+ * in a customer export. Default (unset): the internal build keeps the demo layer.
+ */
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_DATA !== "0";
+
 /** The demo runtime, or null in builds without the demo layer (every customer export). */
 export function demoRuntime(): DemoRuntime | null {
-  return DEMO;
+  return DEMO_ENABLED ? DEMO : null;
 }
 
 /** A stable function calling a demo service method (see DemoRuntime.call), e.g. for useMutation. */
@@ -114,6 +121,6 @@ export function demoCall(path: string): (...args: any[]) => Promise<any> {
 
 /** For demo-only code paths (a "demo" session exists only when the runtime does). */
 export function requireDemo(): DemoRuntime {
-  if (!DEMO) throw new Error("Demo data is not part of this build.");
+  if (!DEMO || !DEMO_ENABLED) throw new Error("Demo data is not part of this build.");
   return DEMO;
 }

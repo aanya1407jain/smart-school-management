@@ -1,20 +1,25 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, CornerDownLeft, Menu, Search, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { AppIcon, IconTile, type AppIconName } from "@/components/icons/app-icon";
 import { cn } from "@/lib/utils/cn";
 import { Caret, useTyping } from "./bits";
 
+const NAV_LINKS: [string, string][] = [["Features", "/features"], ["Pricing", "/pricing"], ["FAQ", "/faq"]];
+
 export function LandingNav({ signedIn, home }: { signedIn: boolean; home: string }) {
+  const [open, setOpen] = useState(false);
+  const menu: [string, string][] = [...NAV_LINKS, ["Book a demo", "/get-started?kind=demo"], ...(signedIn ? [] : [["Sign in", "/login"] as [string, string]])];
   return (
     <header className="sticky top-0 z-50 border-b border-transparent bg-surface/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 sm:px-8">
         <Link href="/" className="rounded-lg focus-visible:outline-none focus-visible:shadow-focus"><Logo /></Link>
-        <nav aria-label="Sections" className="hidden items-center gap-1 text-[14px] text-ink-muted md:flex">
-          {[["How it works", "#how"], ["Modules", "#modules"], ["Roles", "#roles"], ["Security", "#security"]].map(([l, h]) => (
-            <a key={h} href={h} className="rounded-lg px-3 py-2 transition-colors duration-150 hover:text-ink">{l}</a>
+        <nav aria-label="Site" className="hidden items-center gap-1 text-[14px] text-ink-muted md:flex">
+          {NAV_LINKS.map(([l, h]) => (
+            <Link key={h} href={h} className="rounded-lg px-3 py-2 transition-colors duration-150 hover:text-ink">{l}</Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
@@ -23,12 +28,25 @@ export function LandingNav({ signedIn, home }: { signedIn: boolean; home: string
               Open dashboard <ArrowRight className="icon-nudge h-4 w-4" />
             </Link>
           ) : (
-            <Link href="/login" className="group inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-brand-600 px-3.5 text-[13.5px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
-              Sign in <ArrowRight className="icon-nudge h-4 w-4" />
-            </Link>
+            <>
+              <Link href="/login" className="hidden h-9 items-center rounded-[10px] px-3 text-[13.5px] font-medium text-ink-soft transition-colors hover:text-ink sm:inline-flex">Sign in</Link>
+              <Link href="/get-started?kind=trial" className="group inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-brand-600 px-3.5 text-[13.5px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
+                Request a free trial <ArrowRight className="icon-nudge h-4 w-4" />
+              </Link>
+            </>
           )}
+          <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((o) => !o)} className="grid h-9 w-9 place-items-center rounded-[10px] text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink md:hidden">
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
+      {open && (
+        <nav id="site-menu" aria-label="Site menu" className="border-t border-line bg-surface px-5 pb-4 pt-2 md:hidden">
+          {menu.map(([l, h]) => (
+            <Link key={h} href={h} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2.5 text-[15px] font-medium text-ink-soft hover:text-ink">{l}</Link>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }
@@ -54,17 +72,27 @@ export function Hero({ signedIn, home }: { signedIn: boolean; home: string }) {
           Run your whole school from <span className="font-serif text-[1.08em] font-normal italic tracking-[-0.02em]">one box</span><span className="text-marigold">.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-ink-muted sm:text-[18px]">
-          Attendance, fees, exams, homework and notices in one calm place. Type what you need and Atrium opens the right page.
+          School management for principals, teachers and students: attendance, fees, exams, homework and notices in one calm place.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
-          <Link href={signedIn ? home : "/login"} className="group inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-[15px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
-            {signedIn ? "Open your dashboard" : "Sign in to your school"} <ArrowRight className="icon-nudge h-4 w-4" />
-          </Link>
-          <a href="#how" className="inline-flex h-11 items-center gap-2 rounded-xl bg-surface px-5 text-[15px] font-medium text-ink shadow-card transition-colors hover:bg-surface-2">
-            See how it works
-          </a>
+          {signedIn ? (
+            <Link href={home} className="group inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-[15px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
+              Open your dashboard <ArrowRight className="icon-nudge h-4 w-4" />
+            </Link>
+          ) : (
+            <>
+              <Link href="/get-started?kind=trial" className="group inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-[15px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">
+                Request a free trial <ArrowRight className="icon-nudge h-4 w-4" />
+              </Link>
+              <Link href="/get-started?kind=demo" className="inline-flex h-11 items-center gap-2 rounded-xl bg-surface px-5 text-[15px] font-medium text-ink shadow-card transition-colors hover:bg-surface-2">
+                Book a demo
+              </Link>
+            </>
+          )}
         </div>
-        <p className="mt-4 text-[13px] text-ink-muted">Installs on any phone as an app · Accounts are issued by your school</p>
+        <p className="mt-4 text-[13px] text-ink-muted">
+          {signedIn ? "Installs on any phone as an app" : <>Already using Atrium? <Link href="/login" className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">Sign in to your school</Link></>}
+        </p>
       </div>
       <ProductWindow />
     </section>
