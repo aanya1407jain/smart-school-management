@@ -69,6 +69,15 @@ class MockError extends Error {
 
 // ================================================================== live
 
+/**
+ * Operator data is asked for only once the operator is fully signed in. Before that (signed out,
+ * a school account, or still on the temporary password) the server refuses these queries, and the
+ * page would crash instead of showing /platform's sign-in or set-password screen.
+ */
+function useOperatorReady() {
+  return useQuery(api.platform.me, {})?.status === "signedIn";
+}
+
 function useLiveSession() {
   const me = useQuery(api.platform.me, {});
   const { signIn, signOut } = useAuthActions();
@@ -244,19 +253,19 @@ export const usePlatformSchools: (filter?: { search?: string; status?: Lifecycle
     const term = filter?.search?.trim().toLowerCase() ?? "";
     return s.schools.map(mockRow).filter((r) => (!term || `${r.name} ${r.code} ${r.city} ${r.state}`.toLowerCase().includes(term)) && (!filter?.status || r.status === filter.status));
   }
-  : (filter) => useQuery(api.platform.listSchools, { ...(filter?.search ? { search: filter.search } : {}), ...(filter?.status ? { status: filter.status } : {}) });
+  : (filter) => useQuery(api.platform.listSchools, useOperatorReady() ? { ...(filter?.search ? { search: filter.search } : {}), ...(filter?.status ? { status: filter.status } : {}) } : "skip");
 
 export const usePlatformSchool: (schoolId: Id<"schools"> | null) => PlatformSchoolDetail | null | undefined = PLATFORM_MOCK
   ? (schoolId) => {
     const s = useMockState().schools.find((x) => x.schoolId === schoolId);
     return s ? mockDetail(s) : null;
   }
-  : (schoolId) => useQuery(api.platform.getSchool, schoolId ? { schoolId } : "skip");
+  : (schoolId) => useQuery(api.platform.getSchool, useOperatorReady() && schoolId ? { schoolId } : "skip");
 
 export const usePlatformLeads: (status?: LeadStatus) => PlatformLead[] | undefined = PLATFORM_MOCK
   ? (status) => useMockState().leads.filter((l) => !status || l.status === status)
-  : (status) => useQuery(api.platform.listLeads, status ? { status } : {});
+  : (status) => useQuery(api.platform.listLeads, useOperatorReady() ? (status ? { status } : {}) : "skip");
 
 export const usePlatformAuditLog: () => PlatformAuditEntry[] | undefined = PLATFORM_MOCK
   ? () => useMockState().schools.flatMap((s) => s.log.map((e) => ({ ...e, schoolId: s.schoolId }))).sort((a, b) => b.at - a.at)
-  : () => useQuery(api.platform.auditLog, {});
+  : () => useQuery(api.platform.auditLog, useOperatorReady() ? {} : "skip");

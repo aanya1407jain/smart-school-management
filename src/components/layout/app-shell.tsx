@@ -15,6 +15,7 @@ import { Sidebar } from "./sidebar";
 import { readSidebarCollapsed, writeSidebarCollapsed } from "./sidebar-preference";
 import { MobileNav, MobileTabBar } from "./mobile-nav";
 import { Topbar } from "./topbar";
+import { LifecycleBanner, LifecycleGate } from "@/features/school-lifecycle/lifecycle-notice";
 
 
 /**
@@ -99,6 +100,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main id="main" className="flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-16 lg:px-10 lg:pt-8">
             {/* No keyed remount or fade-in per route: the page swaps in place and is visible at once. */}
             <div className="mx-auto w-full max-w-[1320px]">
+              <LifecycleBanner />
+              <LifecycleGate>
               {access === "forbidden" ? (
                 <div className="solid-card mx-auto mt-6 max-w-xl">
                   <UnauthorizedState
@@ -113,6 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : dataSource === "live" && !isLiveRoute(pathname) ? (
                 <LiveNotConnected user={user} schoolName={viewer?.school.name ?? ""} />
               ) : children}
+              </LifecycleGate>
             </div>
           </main>
         </div>

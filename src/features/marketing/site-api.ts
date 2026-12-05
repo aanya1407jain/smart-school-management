@@ -2,7 +2,7 @@
 /**
  * Public website hooks (contract: docs/contracts/MARKETING_SITE.md §11).
  *
- *   const { submit } = useLeadForm();   // Start free trial / Book a demo form
+ *   const { submit } = useLeadForm();   // Request a free trial / Book a demo form
  *   const modules    = usePublicModules(); // [{ key, label, description }] | undefined
  *   const trial      = useTrialFacts();    // { trialDays, readOnlyDaysAfterTrial } | undefined
  *
@@ -49,7 +49,7 @@ function toLeadError(e: unknown): LeadFormError {
   const data = (e as { data?: { code?: string; message?: string; fields?: Record<string, string> } } | null)?.data;
   if (data?.code === "INVALID_ARGUMENT") return new LeadFormError("INVALID_INPUT", data.message ?? "Please check the form.", Object.keys(data.fields ?? {})[0]);
   if (data?.code === "RATE_LIMITED") return new LeadFormError("RATE_LIMITED", data.message ?? "Please try again later.");
-  return new LeadFormError("UNAVAILABLE", "We couldn't send your request. Please try again, or call us.");
+  return new LeadFormError("UNAVAILABLE", "We couldn't send your request. Please try again in a few minutes.");
 }
 
 function useLiveLeadForm() {
@@ -70,7 +70,7 @@ function useMockLeadForm() {
     submit: useCallback(async (a: LeadInput) => {
       await new Promise((r) => setTimeout(r, 600));
       const email = a.email.trim().toLowerCase();
-      if (email === "fail@example.com") throw new LeadFormError("UNAVAILABLE", "We couldn't send your request. Please try again, or call us.");
+      if (email === "fail@example.com") throw new LeadFormError("UNAVAILABLE", "We couldn't send your request. Please try again in a few minutes.");
       if (email === "limit@example.com") throw new LeadFormError("RATE_LIMITED", "We already have your request — our team will contact you soon.");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new LeadFormError("INVALID_INPUT", "Enter a valid email address.", "email");
       if (!/^(\+91|0)?[6-9]\d{9}$/.test(a.phone.replace(/[\s\-()]/g, ""))) throw new LeadFormError("INVALID_INPUT", "Enter a 10-digit Indian mobile number.", "phone");
