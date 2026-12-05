@@ -20,11 +20,11 @@ import { AppError, conflict, invalid, invalidRelationship } from "./core/errors"
 import { assertIsoDate, assertNonEmpty, vGender, vPreviousSchool } from "./core/validators";
 import { maybeProvider } from "./core/registry";
 import { activeRoster, fullName, teacherDisplayName } from "./model/academics";
-import { writeAudit } from "./model/audit";
+import { auditDiff, writeAudit } from "./model/audit";
 import { compareRosterEntries, renumberSections } from "./model/rollNumbers";
 import { nextAdmissionNumber } from "./model/counters";
 import { assertScholarNoAvailable, parseScholarNo, possibleDuplicates, scholarForNewStudent, syncScholarCounter } from "./model/scholarNumbers";
-import { renameLoginId } from "./model/accounts";
+import { renameLoginId, schoolLoginId } from "./model/accounts";
 import { canonicalLoginId } from "./model/loginIds";
 import { activeStudentRecordIds, enrolledInSection, enrolledStudents } from "./model/studentCounts";
 import { enabledList, moduleStateOf } from "./model/modules";
@@ -390,7 +390,7 @@ export const updateStudentProfile = studentsMutation({
         if (!scholar) throw invalid("This student signs in with their scholar number, so it cannot be removed.", { scholarNo: "Required: used to sign in" });
         const login = canonicalLoginId(scholar.scholarNoKey);
         if (!login) throw invalid("This scholar number cannot be used to sign in (letters, digits, . _ - only).", { scholarNo: "Not usable as a Login ID" });
-        await renameLoginId(ctx, account, login);
+        await renameLoginId(ctx, account, await schoolLoginId(ctx, ctx.actor.schoolId, login, "scholarNo"));
       }
       patch.scholarNo = scholar?.scholarNo;
       patch.scholarNoKey = scholar?.scholarNoKey;
@@ -444,7 +444,12 @@ export const updateStudentProfile = studentsMutation({
     await writeAudit(ctx, {
       schoolId: ctx.actor.schoolId, actor: ctx.actor, action: "student.updated", entity: { table: "students", id: student._id },
       summary: `Updated ${fullName({ firstName: patch.firstName ?? student.firstName, lastName: patch.lastName ?? student.lastName })} (${student.admissionNo})`,
-      metadata: { fields: changed, renumberedSections: renumbered.length },
+      metadata: {
+        fields: changed,
+        ...auditDiff(student as unknown as Record<string, unknown>, patch as Record<string, unknown>, changed.filter((k) => k !== "lastNameKey" && k !== "scholarNoKey")),
+        scholarNo: patch.scholarNo ?? student.scholarNo ?? null,
+        renumberedSections: renumbered.length,
+      },
     });
     return { changed, renumberedSections: renumbered.length };
   },

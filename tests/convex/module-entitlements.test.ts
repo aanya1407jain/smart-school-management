@@ -391,6 +391,7 @@ describe("source inventory: every public function is classified", () => {
     "homework.ts": { module: "academics" },
     "attendance.ts": { module: "attendance" },
     "staff.ts": { module: "attendance" },
+    "staffCheckIn.ts": { module: "attendance" },
     "notices.ts": { module: "administration" },
     "events.ts": { module: "administration" },
     // Module reports keep the administration wrapper and also require their own module (checked below).
@@ -409,14 +410,15 @@ describe("source inventory: every public function is classified", () => {
   // The module portal queries moved to their modules (timetable.myStudentTimetable, homework.myHomework, exams.myResults, fees.myFees).
   const PORTAL: Record<string, ModuleKey | "core"> = { myProfile: "core", myCertificates: "students", myNotices: "administration" };
   // Core files: no module (mixed views gate their parts inside: files.ts by kind, dashboards.ts by panel).
-  const CORE_FILES = ["academics.ts", "teachers.ts", "reports.ts", "account.ts", "accounts.ts", "audit.ts", "bulkAccounts.ts", "credentials.ts", "dashboards.ts", "files.ts", "memberships.ts", "notifications.ts", "profile.ts", "schools.ts", "tcVerification.ts", "users.ts"];
+  const CORE_FILES = ["academics.ts", "teachers.ts", "reports.ts", "account.ts", "accounts.ts", "audit.ts", "bulkAccounts.ts", "credentials.ts", "dashboards.ts", "files.ts", "memberships.ts", "notifications.ts", "profile.ts", "schools.ts", "tcVerification.ts", "users.ts", "platform.ts", "leads.ts", "site.ts", "licence.ts"];
 
   const dir = join(__dirname, "../../convex");
   const files = readdirSync(dir).filter((f) => f.endsWith(".ts"));
   const exportsOf = (file: string) => [...readFileSync(join(dir, file), "utf8").matchAll(/export const (\w+) = (\w+)\(/g)].map((m) => ({ name: m[1], builder: m[2] }));
   const isPublic = (b: string) => /^(school(Query|Mutation|Action)|query|mutation|action|\w+(Query|Mutation))$/.test(b) && !/^internal/.test(b);
   const moduleOf = (builder: string): ModuleKey | "core" => {
-    const m = /^(\w+?)(Query|Mutation)$/.exec(builder);
+    // "attendanceReadMutation" (allowed while read-only) still belongs to Attendance.
+    const m = /^(\w+?)(Read)?(Query|Mutation)$/.exec(builder);
     return m && (MODULE_KEYS as readonly string[]).includes(m[1]) ? (m[1] as ModuleKey) : "core";
   };
 

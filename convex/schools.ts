@@ -2,12 +2,14 @@
  * School (tenant) profile & settings.
  */
 import { v } from "convex/values";
-import { query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
 import { schoolMutation, schoolQuery } from "./core/functions";
 import { getSchoolSettings, requirePermission } from "./core/authorization";
 import { invalid, notFound } from "./core/errors";
 import { assertNonEmpty } from "./core/validators";
 import { writeAudit } from "./model/audit";
+import { canonicalSchoolCode, SCHOOL_CODE_RULES_TEXT, isReservedSchoolCode } from "./model/schoolLogin";
+import { lifecycleOf } from "./model/schoolLifecycle";
 
 /**
  * Public branding for the splash/login screens, resolved by slug (e.g. from
@@ -24,6 +26,78 @@ export const publicProfile = query({
       tagline: school.tagline ?? null,
       logoUrl: school.logoStorageId ? await ctx.storage.getUrl(school.logoStorageId) : null,
     };
+  },
+});
+
+/**
+ * Sign-in page: whether to show the School code field. "required" as soon as
+ * any school on this deployment has a sign-in code (centralized deployment);
+ * "hidden" for a single-school / self-hosted deployment.
+ */
+export const signInOptions = query({
+  args: {},
+  handler: async (ctx) => {
+    const withCode = await ctx.db.query("schools").withIndex("by_login_code", (q) => q.gt("loginCode", "")).first();
+    return { schoolCode: withCode ? ("required" as const) : ("hidden" as const) };
+  },
+});
+
+/**
+ * Sign-in page: the school behind a typed school code, so the page can show
+ * its name/logo before the password is sent. Public fields only.
+ * `scoped`: Login IDs of this school are joined with the code at sign-in
+ * (send `schoolCode` with the sign-in); otherwise send only the Login ID.
+ */
+export const findBySchoolCode = query({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const c = canonicalSchoolCode(code);
+    if (!c) return { found: false as const };
+    const school = await ctx.db.query("schools").withIndex("by_login_code", (q) => q.eq("loginCode", c)).first();
+    if (!school || school.status === "archived") return { found: false as const };
+    return {
+      found: true as const,
+      code: c,
+      name: school.name,
+      shortName: school.shortName,
+      logoUrl: school.logoStorageId ? await ctx.storage.getUrl(school.logoStorageId) : null,
+      // Sign-in only needs to know whether access is paused (suspended, or past a trial's read-only period).
+      status: lifecycleOf(school, Date.now()).status === "suspended" ? ("suspended" as const) : ("active" as const),
+      scoped: school.loginScope === "school",
+    };
+  },
+});
+
+/**
+ * Platform/CLI only: give a school its sign-in code. `scoped` (school-scoped
+ * Login IDs, "ASTER.TCH-00012") can only be switched on before the school has
+ * any accounts — existing Login IDs are never rewritten here.
+ *   npx convex run schools:setLoginCode '{"schoolId":"…","code":"ASTER","scoped":true}'
+ */
+export const setLoginCode = internalMutation({
+  args: { schoolId: v.id("schools"), code: v.string(), scoped: v.boolean() },
+  handler: async (ctx, { schoolId, code, scoped }) => {
+    const school = await ctx.db.get(schoolId);
+    if (!school) throw notFound("School");
+    const c = canonicalSchoolCode(code);
+    if (!c) throw invalid(`School code must be ${SCHOOL_CODE_RULES_TEXT}`, { code: "Invalid" });
+    if (isReservedSchoolCode(c)) throw invalid(`${c} is reserved and cannot be a school code.`, { code: "Reserved" });
+    const holder = await ctx.db.query("schools").withIndex("by_login_code", (q) => q.eq("loginCode", c)).first();
+    if (holder && holder._id !== schoolId) throw invalid(`School code ${c} is already used by another school.`, { code: "Taken" });
+    const wasScoped = school.loginScope === "school";
+    if (scoped !== wasScoped) {
+      const anyAccount = await ctx.db.query("schoolMemberships").withIndex("by_school_role", (q) => q.eq("schoolId", schoolId)).first();
+      if (anyAccount) throw invalid("This school already has accounts; its Login IDs cannot switch between plain and school-scoped here.", { scoped: "School has accounts" });
+    }
+    if (wasScoped && school.loginCode && school.loginCode !== c) {
+      throw invalid("A school-scoped school's code is part of every Login ID and cannot be changed here.", { code: "Locked" });
+    }
+    await ctx.db.patch(schoolId, { loginCode: c, loginScope: scoped ? "school" : undefined });
+    await writeAudit(ctx, {
+      schoolId, actor: null, action: "school.login_code_set", entity: { table: "schools", id: schoolId },
+      summary: `Sign-in school code set to ${c}${scoped ? " (school-scoped Login IDs)" : ""}`, metadata: { code: c, scoped },
+    });
+    return { code: c, scoped };
   },
 });
 

@@ -21,7 +21,8 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { conflict, notFound } from "./core/errors";
-import { PASSWORD_PROVIDER, generateSecurePassword, isLoginIdTaken, passwordIssuedFields, renameLoginId } from "./model/accounts";
+import { PASSWORD_PROVIDER, generateSecurePassword, isLoginIdTaken, loginPrefixFor, passwordIssuedFields, renameLoginId } from "./model/accounts";
+import { scopeLoginId } from "./model/schoolLogin";
 import { canonicalLoginId } from "./model/loginIds";
 import { accountTarget, writeAudit } from "./model/audit";
 import { DEMO_STUDENT_LOGIN_IDS } from "./demo.generated";
@@ -58,7 +59,8 @@ export const plan = internalQuery({
       const student = await ctx.db.get(m.studentId);
       const name = m.displayName;
       if (!includeDemo && DEMO_STUDENT_LOGINS.has(m.loginId)) { skipped.push({ name, loginId: m.loginId, reason: "Demo persona (development login)" }); continue; }
-      const to = student?.scholarNoKey ? canonicalLoginId(student.scholarNoKey) : null;
+      const local = student?.scholarNoKey ? canonicalLoginId(student.scholarNoKey) : null;
+      const to = local ? scopeLoginId(await loginPrefixFor(ctx, m.schoolId), local) : null;
       if (!to) { skipped.push({ name, loginId: m.loginId, reason: student?.scholarNo ? `Scholar number ${student.scholarNo} cannot be a Login ID` : "No scholar number" }); continue; }
       if (to === m.loginId) continue; // already converted
       if (targets.has(to) || (await isLoginIdTaken(ctx, to))) { skipped.push({ name, loginId: m.loginId, reason: `Login ID ${to} is already in use` }); continue; }

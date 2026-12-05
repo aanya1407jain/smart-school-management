@@ -67,6 +67,11 @@ export interface LoginInput {
   /** Login ID issued by the school (case/whitespace-insensitive). */
   loginId: string;
   password: string;
+  /**
+   * School code — only for a school with school-scoped Login IDs (centralized
+   * deployment; see src/features/auth/school-login.ts). Omit otherwise.
+   */
+  schoolCode?: string;
 }
 
 interface SessionContextValue {
@@ -215,11 +220,11 @@ function ConvexSessionProvider({ children }: { children: ReactNode }) {
     }
   }, [base, signOut, finishPending]);
 
-  const login = useCallback(async ({ loginId, password }: LoginInput): Promise<CurrentUser | null | "passwordChange"> => {
+  const login = useCallback(async ({ loginId, password, schoolCode }: LoginInput): Promise<CurrentUser | null | "passwordChange"> => {
     if (pending.current) throw new Error("A sign-in is already in progress.");
     setVerifying(true);
     try {
-      const result = await signIn("password", { loginId: loginId.trim(), password, flow: "signIn" });
+      const result = await signIn("password", { loginId: loginId.trim(), password, flow: "signIn", ...(schoolCode?.trim() ? { schoolCode: schoolCode.trim() } : {}) });
       if (!result.signingIn) throw new Error(SIGN_IN_FAILED);
     } catch (e) {
       setVerifying(false);

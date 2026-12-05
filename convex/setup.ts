@@ -39,7 +39,7 @@ import { assertIsoDate, assertNonEmpty } from "./core/validators";
 import { generateSecurePassword, PASSWORD_PROVIDER, passwordIssuedFields, provisionAccount, reserveAccount } from "./model/accounts";
 import { canonicalLoginId } from "./model/loginIds";
 import { vModuleKey } from "./core/modules";
-import { applyModuleSelection } from "./model/modules";
+import { createSchoolWithAdmin } from "./model/schoolSetup";
 
 const vSchoolInput = v.object({
   name: v.string(),
@@ -81,38 +81,13 @@ export const createSchoolAndAdmin = internalMutation({
   args: { school: vSchoolInput, academicYear: v.object({ name: v.string(), startDate: v.string(), endDate: v.string() }), settings: vSettingsInput, admin: vAdminInput, modules: vModulesInput },
   handler: async (ctx, { school, academicYear, settings, admin, modules }) => {
     if (await ctx.db.query("schools").first()) {
-      throw conflict("This deployment already has a school. Setup can only run once per deployment.");
+      throw conflict("This deployment already has a school. Setup can only run once per deployment (centralized deployments create schools from the platform console).");
     }
-    const code = school.code.trim().toUpperCase();
-    if (!/^[A-Z0-9]{1,8}$/.test(code)) throw invalid("School code must be 1–8 letters or digits.", { code: "Invalid code" });
-    const slug = school.slug.trim().toLowerCase();
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw invalid("Slug must be lowercase letters, digits and dashes.", { slug: "Invalid slug" });
-    assertIsoDate(academicYear.startDate, "startDate");
-    assertIsoDate(academicYear.endDate, "endDate");
-    if (academicYear.endDate <= academicYear.startDate) throw invalid("The academic year must end after it starts.");
-
-    const schoolId = await ctx.db.insert("schools", {
-      ...school,
-      name: assertNonEmpty(school.name, "name", 160),
-      shortName: assertNonEmpty(school.shortName, "shortName", 60),
-      code, slug, status: "active",
+    const { schoolId, membershipId, loginId } = await createSchoolWithAdmin(ctx, {
+      school, academicYear, admin, modules, updatedBy: "setup:initSchool",
+      settings: settings ?? undefined,
     });
-    const yearId = await ctx.db.insert("academicYears", { schoolId, name: assertNonEmpty(academicYear.name, "academicYear.name", 40), startDate: academicYear.startDate, endDate: academicYear.endDate, status: "active" });
-    await ctx.db.insert("schoolSettings", {
-      schoolId,
-      currentAcademicYearId: yearId,
-      workingDays: settings?.workingDays ?? [1, 2, 3, 4, 5, 6],
-      attendance: { lateCountsAsPresent: settings?.lateCountsAsPresent ?? true, lowAttendanceThreshold: settings?.lowAttendanceThreshold ?? 75 },
-      grading: { scheme: settings?.gradingScheme ?? "percentage", passPercentage: settings?.passPercentage ?? 33 },
-      notifications: { attendanceAlerts: true, feeReminders: true, homeworkAlerts: true, examAlerts: true, noticeAlerts: true },
-    });
-    if (modules !== undefined) {
-      await applyModuleSelection(ctx, { schoolId, enabled: modules, updatedBy: "setup:initSchool", reason: "Initial school setup" });
-    }
-    const reserved = await reserveAccount(ctx, {
-      schoolId, role: "admin", kind: "admin", displayName: assertNonEmpty(admin.displayName, "admin.displayName", 120),
-      loginId: admin.loginId, email: admin.email,
-    });
+    const reserved = { membershipId, loginId };
     return { schoolId, ...reserved };
   },
 });

@@ -1,0 +1,179 @@
+/**
+ * Public website copy (contract: docs/contracts/MARKETING_SITE.md §4–§8).
+ * Every line here must be true of the product today: no numbers, ratings,
+ * logos or certifications we cannot back up, and nothing we decided against
+ * (parent accounts, payroll, GPS/biometric hardware, other languages).
+ */
+import type { ModuleKey } from "@convex/core/modules";
+import type { AppIconName } from "@/components/icons/app-icon";
+
+export type FeaturePage = {
+  slug: "students" | "academics" | "attendance" | "fees" | "administration";
+  key: ModuleKey;
+  name: string;
+  icon: AppIconName;
+  /** <title> and meta description: plain search words. */
+  seoTitle: string;
+  seoDescription: string;
+  headline: string;
+  problem: string;
+  included: { title: string; text: string }[];
+  outcomes: string[];
+  faqs: { q: string; a: string }[];
+};
+
+export const FEATURE_PAGES: FeaturePage[] = [
+  {
+    slug: "students", key: "students", name: "Student Management", icon: "students",
+    seoTitle: "Student management software for schools",
+    seoDescription: "Admissions, the student list, transfers, promotions and spreadsheet import for your school, in Atrium.",
+    headline: "Every student record in one place, from admission to leaving.",
+    problem: "Admission registers, class lists and transfer files live in different cupboards. Finding one student's history, or just how many are in Class 7, means asking the office to count.",
+    included: [
+      { title: "Admissions", text: "Add a new student once; every module uses the same record." },
+      { title: "Student list with totals", text: "Search by name or scholar number and see totals by class and section." },
+      { title: "Enrolment, transfers and withdrawals", text: "Move a student between sections, or record a transfer or withdrawal with its date." },
+      { title: "Promotions", text: "Move a whole class to the next year in one step at session end." },
+      { title: "Spreadsheet import", text: "Bring in existing students from Excel or CSV instead of typing them again." },
+      { title: "Student documents", text: "Keep the files that belong to a student with their record." },
+      { title: "Certificates", text: "Certificates that students can view from their own account." },
+    ],
+    outcomes: [
+      "Find any student and their class in a few seconds.",
+      "See how many students are in each class without counting.",
+      "Start the new session with promotions done in one sitting.",
+    ],
+    faqs: [
+      { q: "Can we bring in our existing student list?", a: "Yes. Students are imported from an Excel or CSV spreadsheet." },
+      { q: "Do parents get their own login?", a: "No. Each student gets one account and sees their own attendance, homework, results and fees." },
+      { q: "Who can change a student's record?", a: "Only accounts your school has given that permission. Every change is recorded in the audit log." },
+    ],
+  },
+  {
+    slug: "academics", key: "academics", name: "Academics & Examinations", icon: "exams",
+    seoTitle: "School exam, report card and timetable software",
+    seoDescription: "Marks entry, results and report cards, a clash-free timetable and homework on students' phones, in Atrium.",
+    headline: "Marks in, report cards out. Timetables without clashes.",
+    problem: "Report cards take a week of copying marks from registers into sheets. Timetable clashes turn up on Monday morning, and homework is written on the board and forgotten.",
+    included: [
+      { title: "Exams and marks entry", text: "Teachers enter marks for their own subjects and classes." },
+      { title: "Results and report cards", text: "Grades and report cards come from the marks already entered." },
+      { title: "Clash-free timetable", text: "Build the week for every class and teacher; a teacher can't be in two rooms at once." },
+      { title: "Homework", text: "Set it once and students see it on their phones." },
+      { title: "Teacher remarks", text: "Notes on a student's progress, kept with their record." },
+    ],
+    outcomes: [
+      "Report cards come straight from the marks teachers enter, with no copying.",
+      "Find timetable clashes while planning, not on the first day of term.",
+      "Students see the homework set for their class on their own phones.",
+    ],
+    faqs: [
+      { q: "Can each teacher enter only their own marks?", a: "Yes. A teacher sees the classes and subjects they teach; the server refuses anything else." },
+      { q: "Do students see their results?", a: "Yes, results are shown in the student's own account once the school publishes them." },
+      { q: "Does the timetable work for teachers too?", a: "Yes. Each teacher sees their own week, and the school sees every class." },
+    ],
+  },
+  {
+    slug: "attendance", key: "attendance", name: "Attendance & Operations", icon: "attendance",
+    seoTitle: "School attendance and teacher check-in app",
+    seoDescription: "Ten-second class registers, staff attendance and leave, and teacher check-in with selfie and location, in Atrium.",
+    headline: "Registers in seconds, and know which teachers are on campus.",
+    problem: "Paper registers mean the day's totals arrive the next day. And the principal often can't tell which teachers have actually reached school.",
+    included: [
+      { title: "Class registers", text: "Present, late, absent or leave, one tap each. A class takes about ten seconds." },
+      { title: "Staff attendance and leave", text: "Record staff attendance and handle leave requests in the same place." },
+      { title: "Teacher check-in", text: "Teachers check in from their phone with their location and, if the school wants, a selfie. The principal reviews anything flagged." },
+      { title: "Low-attendance lists", text: "See which students are falling behind on attendance." },
+    ],
+    outcomes: [
+      "Today's attendance totals are ready as soon as the registers are marked.",
+      "See which teachers have checked in from the school campus this morning.",
+      "Spot students with low attendance before the month is over.",
+    ],
+    faqs: [
+      { q: "How does teacher check-in work?", a: "The teacher taps Check in on their phone. Atrium compares their location with the school's location and a radius the school sets, and asks for a selfie if the school requires one." },
+      { q: "What happens if a check-in looks wrong?", a: "It is flagged, for example when the teacher is outside the radius or the location is imprecise, and the principal reviews it." },
+      { q: "How long are selfies kept?", a: "As long as the school chooses, 30 days by default. Opening a selfie is recorded in the audit log." },
+      { q: "Do we need biometric machines?", a: "No. Check-in uses the teacher's own phone. Atrium does not connect to biometric or RFID hardware." },
+    ],
+  },
+  {
+    slug: "fees", key: "finance", name: "Accounts & Finance", icon: "fees",
+    seoTitle: "School fee management software",
+    seoDescription: "Fee structures, concessions, numbered receipts, dues by class and fee reports for your school, in Atrium.",
+    headline: "Know who has paid, and who hasn't, by class.",
+    problem: "Fee dues are tracked in a notebook. Receipts are handwritten, and working out who still owes money for the term takes an afternoon.",
+    included: [
+      { title: "Fee structures and concessions", text: "Set fees by class and add concessions such as sibling discounts." },
+      { title: "Payments and receipts", text: "Record a payment and issue a numbered receipt." },
+      { title: "Balances and dues", text: "See every student's balance and the dues for each class." },
+      { title: "Fee reports", text: "Collections and dues in reports for the office and the principal." },
+      { title: "Due reminders", text: "Reminders for fees that are due, sent automatically." },
+    ],
+    outcomes: [
+      "See who hasn't paid, by class, in one screen.",
+      "Every payment has a numbered receipt you can find again.",
+      "Students see their own fee balance in their account.",
+    ],
+    faqs: [
+      { q: "Can students see what they owe?", a: "Yes. A student's account shows their own fees and balance." },
+      { q: "Can we give concessions?", a: "Yes, concessions are part of the fee structure." },
+      { q: "Is there a record of who issued each receipt?", a: "Yes. Receipts are numbered and every change is recorded in the audit log." },
+    ],
+  },
+  {
+    slug: "administration", key: "administration", name: "Administration & Insights", icon: "reports",
+    seoTitle: "School notices and reports dashboard",
+    seoDescription: "Notices and events for students and staff, and school reports and dashboards for the principal, in Atrium.",
+    headline: "Notices that reach everyone, and the school at a glance.",
+    problem: "Notices are read out in assembly or pinned to a board and never reach the students who were absent. The principal waits for someone to compile figures from each department.",
+    included: [
+      { title: "Notices and events", text: "Post a notice or an event once, for the whole school or particular classes; they see it in their account." },
+      { title: "Reports and dashboards", text: "Attendance, fees and other figures for the principal, from the data the school already enters." },
+    ],
+    outcomes: [
+      "Every student and teacher sees the notices meant for them.",
+      "The principal sees today's figures without waiting for a report.",
+      "Fewer figures copied between registers and sheets.",
+    ],
+    faqs: [
+      { q: "Can a notice go to only some classes?", a: "Yes. A notice can go to the whole school, to staff or students, or to particular classes and sections." },
+      { q: "Where do the dashboard figures come from?", a: "From the attendance, fees and records your school enters in Atrium. Nothing is typed in twice." },
+    ],
+  },
+];
+
+export const featurePage = (slug: string) => FEATURE_PAGES.find((p) => p.slug === slug);
+
+/** Included with every module (MARKETING_SITE.md §5). */
+export const WITH_EVERY_MODULE = [
+  "Accounts issued by the school: School code + Login ID",
+  "Roles and permissions",
+  "Notifications",
+  "An audit log of who changed what",
+  "Ask Atrium (⌘K) to jump to any page",
+  "Installs on phones like an app",
+];
+
+/** Home: the daily problems, in the school's own words. */
+export const PROBLEMS: { problem: string; answer: string; slug: FeaturePage["slug"]; icon: AppIconName }[] = [
+  { problem: "Attendance is on paper, so today's totals arrive tomorrow.", answer: "Registers take seconds and totals are ready at once.", slug: "attendance", icon: "attendance" },
+  { problem: "Fee dues are tracked in a notebook.", answer: "Balances and dues by class, with numbered receipts.", slug: "fees", icon: "fees" },
+  { problem: "You can't tell which teachers are actually on campus.", answer: "Teacher check-in with location and selfie.", slug: "attendance", icon: "teachers" },
+  { problem: "Report cards take a week of copying marks.", answer: "Report cards come from the marks teachers enter.", slug: "academics", icon: "exams" },
+  { problem: "Notices never reach the students who were absent.", answer: "Notices appear in every student's account.", slug: "administration", icon: "notices" },
+  { problem: "Timetable clashes turn up on Monday morning.", answer: "A timetable that won't double-book a teacher.", slug: "academics", icon: "timetable" },
+];
+
+/** FAQ (MARKETING_SITE.md §8). Answers marked [confirm] in the brief are worded conservatively. */
+export const FAQS: { q: string; a: string }[] = [
+  { q: "How does a school get started?", a: "We set up your school and its school code. You import students and staff from a spreadsheet, and teachers and students sign in with the school code and the Login ID your office gives them." },
+  { q: "Can we bring our existing data?", a: "Students and staff are imported from Excel or CSV spreadsheets, so you don't type them in again. Talk to us about what you have today." },
+  { q: "Is our data safe?", a: "Every request is checked on the server, not just hidden in the screen. Each school's data is kept separate from every other school, every change is recorded in an audit log, and your school's data can be exported." },
+  { q: "Does it work on phones?", a: "Yes. Atrium runs in the browser and can be added to the home screen, where it works like an app. No app-store download is needed." },
+  { q: "Can parents log in?", a: "Not with separate accounts. Each student signs in and sees their own attendance, homework, results and fees." },
+  { q: "What if someone forgets their password?", a: "The school office resets it from the admin account." },
+  { q: "Do teachers need training?", a: "Each screen is built for one daily job, like taking the register or entering marks, and Ask Atrium (⌘K) finds any page by typing what you need." },
+  { q: "Can we choose only some modules?", a: "Yes. Atrium is made of five modules, and each school is set up with the ones it needs." },
+  { q: "What languages does it support?", a: "English today." },
+];

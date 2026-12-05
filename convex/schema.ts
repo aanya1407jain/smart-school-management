@@ -1,5 +1,5 @@
 /**
- * Smart School Management System — production schema.
+ * Atrium — production schema.
  *
  * MULTI-TENANT RULES (read docs/BACKEND.md before adding a table):
  *  1. Every school-owned table has a `schoolId` field.
@@ -20,11 +20,12 @@ import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { vModuleKey } from "./core/modules";
+import { vAuditCategory } from "./core/auditCategories";
 import {
   vAcademicYearStatus, vAttendanceStatus, vAudience, vConcessionKind, vEnrollmentStatus, vEntityRef, vEventKind,
   vExamStatus, vFileKind, vFileOwnerType, vGender, vHomeworkStatus, vLeaveStatus, vLeaveType, vMembershipStatus, vNoticeStatus,
   vNoticeType, vNotificationType, vPaymentMethod, vPaymentStatus, vPermissionSet, vPersonStatus, vPriority, vRole, vSchoolStatus,
-  vStaffAttendanceStatus, vStaffStatus, vSubmissionStatus, vAction, vPreviousSchool,
+  vStaffAttendanceStatus, vStaffStatus, vSubmissionStatus, vAction, vPreviousSchool, vCheckInFlag,
 } from "./core/validators";
 
 export default defineSchema({
@@ -98,7 +99,97 @@ export default defineSchema({
     website: v.optional(v.string()),
     affiliation: v.optional(v.string()),
     logoStorageId: v.optional(v.id("_storage")),
-  }).index("by_slug", ["slug"]),
+    /**
+     * Sign-in school code people type with their Login ID ("ASTER"); unique.
+     * See convex/model/schoolLogin.ts.
+     */
+    loginCode: v.optional(v.string()),
+    /** "school": Login IDs are stored with the code in front ("ASTER.TCH-00012"). Absent: plain IDs. */
+    loginScope: v.optional(v.literal("school")),
+    /**
+     * Commercial lifecycle (convex/model/schoolLifecycle.ts). Absent plan = paid
+     * (every school created before the platform console). Access is derived
+     * from these fields and the current time.
+     */
+    plan: v.optional(v.union(v.literal("trial"), v.literal("paid"), v.literal("self_hosted"))),
+    trialEndsAt: v.optional(v.number()),
+    /** Set by a platform operator ("Make read-only"); cleared on reactivation. */
+    readOnlySince: v.optional(v.number()),
+    /** Self-hosted: the installed, signature-checked licence (convex/licence.ts). */
+    licence: v.optional(v.object({
+      licenceId: v.string(),
+      holder: v.string(),
+      issuedAt: v.number(),
+      expiresAt: v.union(v.number(), v.null()),
+      modules: v.array(v.string()),
+      maxStudents: v.union(v.number(), v.null()),
+      installedAt: v.number(),
+    })),
+    /** Platform-console details. */
+    city: v.optional(v.string()),
+    state: v.optional(v.string()),
+    createdAt: v.optional(v.number()),
+    lastExportAt: v.optional(v.number()),
+    /** Delete requested by an operator: data is purged in batches (convex/platformPurge.ts); the row stays as a tombstone. */
+    deletion: v.optional(v.object({ requestedAt: v.number(), requestedBy: v.id("users"), purgedAt: v.optional(v.number()) })),
+  }).index("by_slug", ["slug"]).index("by_login_code", ["loginCode"]),
+
+  /**
+   * Platform operators (the provider's staff who run the centralized
+   * deployment). A separate identity from school memberships: an operator has
+   * no school role and no school data access except through convex/platform.ts.
+   * Created only from the CLI (platform:createOperator).
+   */
+  platformOperators: defineTable({
+    loginId: v.string(),
+    displayName: v.string(),
+    email: v.optional(v.string()),
+    status: v.union(v.literal("invited"), v.literal("active"), v.literal("disabled")),
+    userId: v.optional(v.id("users")),
+    createdAt: v.number(),
+    activatedAt: v.optional(v.number()),
+  }).index("by_login_id", ["loginId"]).index("by_user", ["userId"]),
+
+  /** Everything platform operators do (school audit logs also get an entry for school-level actions). */
+  platformAuditLogs: defineTable({
+    at: v.number(),
+    actorUserId: v.optional(v.id("users")),
+    actorName: v.optional(v.string()),
+    action: v.string(),
+    schoolId: v.optional(v.id("schools")),
+    summary: v.string(),
+    metadata: v.optional(v.any()),
+  }).index("by_at", ["at"]).index("by_school_at", ["schoolId", "at"]),
+
+  /** Data exports made from the platform console (JSON lines in file storage). */
+  schoolExports: defineTable({
+    schoolId: v.id("schools"),
+    storageId: v.id("_storage"),
+    createdAt: v.number(),
+    createdBy: v.id("users"),
+    rows: v.number(),
+    bytes: v.number(),
+  }).index("by_school_created", ["schoolId", "createdAt"]),
+
+  /** Website "Start free trial" / "Book a demo" requests (convex/leads.ts). */
+  leads: defineTable({
+    kind: v.union(v.literal("trial"), v.literal("demo")),
+    name: v.string(),
+    role: v.string(),
+    schoolName: v.string(),
+    city: v.string(),
+    state: v.string(),
+    studentBand: v.union(v.literal("lt300"), v.literal("300_1000"), v.literal("1000_3000"), v.literal("gt3000")),
+    phone: v.string(),
+    email: v.string(),
+    modules: v.array(v.string()),
+    message: v.optional(v.string()),
+    status: v.union(v.literal("new"), v.literal("contacted"), v.literal("converted"), v.literal("closed")),
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
+    schoolId: v.optional(v.id("schools")),
+  }).index("by_created", ["createdAt"]).index("by_status_created", ["status", "createdAt"]).index("by_email_created", ["email", "createdAt"]).index("by_phone_created", ["phone", "createdAt"]),
 
   /** One row per school. Kept separate so settings can change without touching identity. */
   schoolSettings: defineTable({
@@ -337,6 +428,68 @@ export default defineSchema({
   })
     .index("by_school_status_from", ["schoolId", "status", "fromDate"])
     .index("by_teacher_from", ["teacherId", "fromDate"]),
+
+  /**
+   * Teacher self check-in (Attendance, convex/staffCheckIn.ts): the school's
+   * check-in rules. One row per school; absent = check-in not set up.
+   */
+  staffCheckInSettings: defineTable({
+    schoolId: v.id("schools"),
+    enabled: v.boolean(),
+    /** The school's saved location (decimal degrees). Absent until the principal saves it. */
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    /** Allowed distance from the saved location, metres. */
+    radiusM: v.number(),
+    /** Teachers must attach a selfie to check in. */
+    selfieRequired: v.boolean(),
+    /** Selfies are deleted this many days after the check-in. */
+    selfieRetentionDays: v.number(),
+    updatedAt: v.number(),
+    updatedByUserId: v.id("users"),
+  }).index("by_school", ["schoolId"]),
+
+  /**
+   * One teacher check-in per teacher per school day. Suspicious check-ins are
+   * flagged for the principal's review, never rejected automatically.
+   */
+  staffCheckIns: defineTable({
+    schoolId: v.id("schools"),
+    teacherId: v.id("teachers"),
+    userId: v.id("users"),
+    /** School-local date of the check-in (YYYY-MM-DD). */
+    date: v.string(),
+    /** When the teacher checked in: device capture time for offline check-ins, else server time (ms). */
+    checkedInAt: v.number(),
+    /** When the server received it (ms). */
+    receivedAt: v.number(),
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    accuracyM: v.optional(v.number()),
+    /** Distance from the school's saved location, metres (when both are known). */
+    distanceM: v.optional(v.number()),
+    selfieStorageId: v.optional(v.id("_storage")),
+    /** Set when the selfie was removed by the retention job. */
+    selfieDeletedAt: v.optional(v.number()),
+    flags: v.array(vCheckInFlag),
+    status: v.union(v.literal("ok"), v.literal("flagged"), v.literal("approved"), v.literal("rejected")),
+    reviewedByUserId: v.optional(v.id("users")),
+    reviewedAt: v.optional(v.number()),
+    reviewNote: v.optional(v.string()),
+  })
+    .index("by_school_date", ["schoolId", "date"])
+    .index("by_teacher_date", ["teacherId", "date"])
+    /** Retention scan: rows not handled yet (selfieDeletedAt unset), oldest first. */
+    .index("by_school_selfieDeletedAt_date", ["schoolId", "selfieDeletedAt", "date"]),
+
+  /** A teacher's consent to location + selfie check-in (shown once, versioned). */
+  staffCheckInConsents: defineTable({
+    schoolId: v.id("schools"),
+    teacherId: v.id("teachers"),
+    userId: v.id("users"),
+    version: v.number(),
+    acceptedAt: v.number(),
+  }).index("by_teacher", ["teacherId"]),
 
   students: defineTable({
     schoolId: v.id("schools"),
@@ -958,10 +1111,20 @@ export default defineSchema({
     entity: vEntityRef,
     summary: v.string(),
     metadata: v.optional(v.any()),
+    /**
+     * Derived from `action` by writeAudit (core/auditCategories.ts). Optional
+     * only for rows written before it existed: audit:backfillCategories fills them.
+     */
+    category: v.optional(vAuditCategory),
+    /** The actor's display name in this school when they acted (kept even if the member is later removed). */
+    actorName: v.optional(v.string()),
+    // The time of the event is the server-set, immutable `_creationTime` (every index ends with it).
   })
     .index("by_school", ["schoolId"])
     .index("by_school_entity", ["schoolId", "entity.table", "entity.id"])
-    .index("by_school_action", ["schoolId", "action"]),
+    .index("by_school_action", ["schoolId", "action"])
+    .index("by_school_category", ["schoolId", "category"])
+    .index("by_school_actor", ["schoolId", "actorUserId"]),
 
   /** Metadata for every stored file; the blob lives in Convex storage. */
   files: defineTable({

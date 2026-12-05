@@ -25,6 +25,7 @@ import { linkedStudentIds } from "./core/authorization";
 import { AppError } from "./core/errors";
 import { fullName, teacherDisplayName } from "./model/academics";
 import { enabledList, moduleStateOf } from "./model/modules";
+import { lifecycleOf } from "./model/schoolLifecycle";
 
 async function membershipsOf(ctx: QueryCtx, userId: Id<"users">) {
   const memberships = await activeMembershipsOf(ctx, userId);
@@ -70,7 +71,14 @@ async function buildViewer(ctx: QueryCtx, actor: Actor) {
      * Only drives what the UI shows; every module function re-checks on the server.
      */
     modules: enabledList(await moduleStateOf(ctx, actor.schoolId)),
-    school: { _id: school._id, name: school.name, shortName: school.shortName, slug: school.slug, timezone: school.timezone, locale: school.locale, currency: school.currency },
+    school: {
+      _id: school._id, name: school.name, shortName: school.shortName, slug: school.slug, timezone: school.timezone, locale: school.locale, currency: school.currency,
+      /**
+       * Trial / licence / read-only state (model/schoolLifecycle.ts) for banners and
+       * disabled save buttons. UI only — every mutation re-checks on the server.
+       */
+      lifecycle: lifecycleOf(school, Date.now()),
+    },
     teacher: teacher && teacher.schoolId === actor.schoolId ? { teacherId: teacher._id, name: teacherDisplayName(teacher) } : null,
     /** Set when this membership IS a student. */
     student: actor.studentId ? (students.find((s) => s.studentId === actor.studentId) ?? null) : null,

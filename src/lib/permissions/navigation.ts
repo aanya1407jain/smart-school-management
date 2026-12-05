@@ -58,6 +58,7 @@ const ADMIN_NAV: NavGroup[] = [
     label: "Daily operations",
     items: [
       { label: "Attendance", href: "/admin/attendance", icon: "attendance", anyOf: ["attendance:read:all"], module: "attendance", live: true },
+      { label: "Teacher check-ins", href: "/admin/attendance/check-ins", icon: "attendance", anyOf: ["staff:manage"], module: "attendance", live: true },
       { label: "Fees", href: "/admin/fees", icon: "fees", anyOf: ["fees:manage"], module: "finance", live: true },
       { label: "Examinations", href: "/admin/examinations", icon: "exams", anyOf: ["exams:manage"], module: "academics", live: true },
       { label: "Timetable", href: "/admin/timetable", icon: "timetable", anyOf: ["timetable:manage"], module: "academics", live: true },
@@ -82,6 +83,7 @@ const TEACHER_NAV: NavGroup[] = [
     label: "Teaching",
     items: [
       { label: "My Classes", href: "/teacher/classes", icon: "classes", anyOf: ["students:read:assigned"], live: true },
+      { label: "Check in", href: "/teacher/attendance/check-in", icon: "attendance", anyOf: ["area:teacher"], module: "attendance", live: true },
       { label: "Attendance", href: "/teacher/attendance", icon: "attendance", anyOf: ["attendance:read:assigned"], module: "attendance", live: true },
       { label: "Homework", href: "/teacher/homework", icon: "homework", anyOf: ["homework:manage:assigned"], module: "academics", live: true },
       { label: "Examinations", href: "/teacher/examinations", icon: "exams", anyOf: ["marks:enter:assigned"], module: "academics", live: true },

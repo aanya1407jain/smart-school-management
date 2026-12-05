@@ -24,7 +24,7 @@ import { invalidateSessions, modifyAccountCredentials } from "@convex-dev/auth/s
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { schoolAction, schoolQuery } from "./core/functions";
+import { requireWritable, schoolAction, schoolQuery } from "./core/functions";
 import { requireActor, type Actor } from "./core/actor";
 import { getCurrentAcademicYearId, getInSchool, hasPermission, requirePermission } from "./core/authorization";
 import { AppError, forbidden, invalid } from "./core/errors";
@@ -67,6 +67,7 @@ export const reserveForPerson = internalMutation({
   handler: async (ctx, { callerMembershipId, person, loginId }) => {
     const actor = await requireActor(ctx, callerMembershipId);
     requirePermission(actor, "users:manage");
+    await requireWritable(ctx, actor.schoolId); // no new accounts while the school is read-only
     const scoped = { ...ctx, actor };
     const base = { schoolId: actor.schoolId, loginId, createdByUserId: actor.userId };
     let reserved: { membershipId: Id<"schoolMemberships">; loginId: string };

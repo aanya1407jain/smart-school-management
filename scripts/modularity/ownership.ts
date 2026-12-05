@@ -65,13 +65,15 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^convex\/migrations\.ts$/, "core"],
   [/^convex\/(auth|auth\.config|users|memberships|schools|schoolModules|profile|audit|notifications|setup|http|notices|events|academicYearMaintenance|academics|teachers)\.ts$/, "core"],
   [/^convex\/(account|accounts|bulkAccounts|credentials|files|studentLoginMigration)\.ts$/, "core"],
+  [/^convex\/(platform|platformPurge|leads|licence|site)\.ts$/, "core"], // platform console, trial/licence lifecycle, public website
   [/^convex\/(students|studentReports|studentPortal|studentLifecycle|admissionRegister|imports|scholarNumberMaintenance|rollNumberMaintenance|tcVerification)\.ts$/, "students"],
-  [/^convex\/(attendance|attendanceReports|staff)\.ts$/, "attendance"],
+  [/^convex\/(attendance|attendanceReports|staff|staffCheckIn)\.ts$/, "attendance"],
   [/^convex\/(fees|feeReports|feeReminders)\.ts$/, "fees"],
   [/^convex\/(exams|examReports)\.ts$/, "examinations"],
   [/^convex\/(subjects|timetable|timetableMaintenance|homework)\.ts$/, "academics"],
   [/^convex\/(reports|dashboards)\.ts$/, "core"], // admin and teacher dashboards; module parts come through providers
-  [/^convex\/model\/(audit|calendar|counters|loginIds|memberships|modules|notifications|sortedPagination|accounts|academics|email)\.ts$/, "core"],
+  [/^convex\/model\/(audit|calendar|counters|loginIds|schoolLogin|memberships|modules|notifications|sortedPagination|accounts|academics|email|platform|schoolLifecycle|schoolSetup|schoolTables|licenceFormat)\.ts$/, "core"],
+  [/^scripts\/licence\//, "core"],
   [/^convex\/model\/(rollNumbers|scholarNumbers|studentCounts|studentRecords|lifecycle|importSpecs|importers|portalStudent|studentProviders)\.ts$/, "students"],
   [/^convex\/model\/attendanceRecords\.ts$/, "attendance"],
   [/^convex\/model\/feeRecords\.ts$/, "fees"],
@@ -86,8 +88,8 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   // demo layer (D4: internal-only, never shipped): in-browser services, mock data, store, demo model and demo-only screens
   [/^src\/lib\/(services|mock-data|store)\//, "demo"],
   [/^src\/types\/domain\.ts$/, "demo"],
-  [/^src\/features\/(teachers\/(teachers-workspace|teacher-form|teacher-profile)|profile\/profile-page|attendance\/my-attendance|students\/(students-list|demo-student-profile)|academics\/academics-workspace-demo|homework\/(my-homework-demo|homework-manager)|auth\/demo-accounts|examinations\/(exams-list|exam-detail|marks-entry|teacher-exams|my-results|result-sheet|demo-result-card)|fees\/my-fees|timetable\/(timetable-pages|week-grid))\.tsx?$/, "demo"],
-  [/^src\/lib\/(convex|hooks|utils|constants|permissions|demo|contributions)\//, "core"],
+  [/^src\/features\/(teachers\/(teachers-workspace|teacher-form|teacher-profile)|profile\/profile-page|attendance\/my-attendance|students\/(students-list|demo-student-profile)|academics\/academics-workspace-demo|homework\/(my-homework-demo|homework-manager)|auth\/demo-accounts|examinations\/(exams-list|exam-detail|marks-entry|teacher-exams|my-results|result-sheet|demo-result-card)|fees\/my-fees|audit\/audit-log-demo|timetable\/(timetable-pages|week-grid))\.tsx?$/, "demo"],
+  [/^src\/lib\/(convex|hooks|utils|constants|permissions|demo|contributions|ask)\//, "core"],
   [/^src\/types\/core\.ts$/, "core"],
   [/^src\/types\/students\.ts$/, "students"],
   [/^src\/types\/attendance\.ts$/, "attendance"],
@@ -101,7 +103,8 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^src\/modules\/fees\//, "fees"],
   [/^src\/modules\/examinations\//, "examinations"],
   // ---------------------------------------------------------------- frontend: features
-  [/^src\/features\/(auth|settings|profile|audit|notifications|shared|imports|notices|live)\//, "core"],
+  [/^src\/features\/(auth|settings|profile|audit|notifications|shared|imports|notices|live|landing)\//, "core"],
+  [/^src\/features\/(platform|school-lifecycle|marketing|licence)\//, "core"], // platform console, trial/licence state, public website
   [/^src\/features\/student-portal\//, "students"], // the student portal is part of Students
   [/^src\/features\/accounts\/import-wizard\.tsx$/, "students"],
   [/^src\/features\/accounts\//, "core"],
@@ -135,6 +138,7 @@ export const TABLE_OWNER: Record<string, TargetModule> = {
   // core: identity, tenancy, school structure (D1), communications (D3), shared infrastructure
   _storage: "core", // Convex system table (file storage), referenced by v.id("_storage")
   users: "core", authAccounts: "core", authSessions: "core", authRefreshTokens: "core", authVerificationCodes: "core", authVerifiers: "core", authRateLimits: "core",
+  platformOperators: "core", platformAuditLogs: "core", schoolExports: "core", leads: "core",
   schools: "core", schoolSettings: "core", schoolModules: "core", schoolMemberships: "core", teachers: "core",
   academicYears: "core", classes: "core", sections: "core",
   counters: "core", auditLogs: "core", files: "core", notifications: "core", notices: "core", events: "core",
@@ -144,6 +148,7 @@ export const TABLE_OWNER: Record<string, TargetModule> = {
   admissionRegisterFields: "students", admissionRegisterValues: "students", transferCertificates: "students", promotionRuns: "students",
   // attendance (incl. staff attendance & leave, D3)
   attendanceSessions: "attendance", attendanceRecords: "attendance", staffAttendance: "attendance", leaveRequests: "attendance",
+  staffCheckInSettings: "attendance", staffCheckIns: "attendance", staffCheckInConsents: "attendance",
   // academics (incl. homework, D3)
   subjects: "academics", classSubjects: "academics", teacherAssignments: "academics", periods: "academics", timetableEntries: "academics",
   homework: "academics", homeworkSubmissions: "academics",

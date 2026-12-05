@@ -35,6 +35,7 @@ import type { PermissionSetName, Role } from "../core/permissions";
 import type { Grant } from "../core/grants";
 import { allocateNumber, ensureCounterAtLeast } from "./counters";
 import { canonicalLoginId, formatLoginId, loginIdCounterKey, parseGeneratedLoginId, type LoginIdKind } from "./loginIds";
+import { localLoginId, loginPrefixOf, scopeLoginId } from "./schoolLogin";
 import { assertMembershipShape, hasActiveAccess } from "./memberships";
 import { accountTarget, roleInSchool, writeAudit } from "./audit";
 
@@ -74,6 +75,28 @@ export function initialPasswordFor(_role: Role): { password: string; requiresPas
   return { password: generateSecurePassword(), requiresPasswordChange: true };
 }
 
+/** The Login ID prefix of a school (its code when it uses school-scoped Login IDs), or null. */
+export async function loginPrefixFor(ctx: QueryCtx, schoolId: Id<"schools">): Promise<string | null> {
+  return loginPrefixOf(await ctx.db.get(schoolId));
+}
+
+/**
+ * The stored Login ID for a canonical local ID in this school ("TCH-00012" →
+ * "ASTER.TCH-00012" in a school-scoped school; unchanged otherwise). Every
+ * place that assigns a Login ID goes through here.
+ */
+export async function schoolLoginId(ctx: QueryCtx, schoolId: Id<"schools">, localId: string, field = "loginId"): Promise<string> {
+  const prefix = await loginPrefixFor(ctx, schoolId);
+  const id = scopeLoginId(prefix, localId);
+  if (!id) throw new AppError("INVALID_ARGUMENT", `Login ID ${localId} is too long once the school code is added. Use a shorter one.`, { [field]: "Too long" });
+  return id;
+}
+
+/** The Login ID as people type it (without the school code). */
+export async function displayLoginId(ctx: QueryCtx, schoolId: Id<"schools">, storedId: string): Promise<string> {
+  return localLoginId(await loginPrefixFor(ctx, schoolId), storedId);
+}
+
 /** A student's Login ID: their scholar number (canonical). Throws when they have none or it cannot be a Login ID. */
 export async function studentLoginId(ctx: QueryCtx, schoolId: Id<"schools">, studentId: Id<"students">): Promise<string> {
   const student = await ctx.db.get(studentId);
@@ -81,7 +104,7 @@ export async function studentLoginId(ctx: QueryCtx, schoolId: Id<"schools">, stu
   if (!student.scholarNoKey) throw new AppError("INVALID_ARGUMENT", `${student.firstName} ${student.lastName} has no scholar number yet. Students sign in with their scholar number — add one first.`, { scholarNo: "Required for a sign-in account" });
   const id = canonicalLoginId(student.scholarNoKey);
   if (!id) throw new AppError("INVALID_ARGUMENT", `Scholar number ${student.scholarNo} cannot be used to sign in (only letters, digits, dot, dash and underscore). Change it first.`, { scholarNo: "Not usable as a Login ID" });
-  return id;
+  return await schoolLoginId(ctx, schoolId, id, "scholarNo");
 }
 
 /**
@@ -126,7 +149,7 @@ export async function syncLoginIdCounter(ctx: MutationCtx, schoolId: Id<"schools
 export async function generateLoginId(ctx: MutationCtx, schoolId: Id<"schools">, kind: LoginIdKind, year?: string): Promise<string> {
   for (let attempt = 0; attempt < 50; attempt++) {
     const n = await allocateNumber(ctx, schoolId, loginIdCounterKey(kind, year));
-    const id = formatLoginId(kind, n, year);
+    const id = await schoolLoginId(ctx, schoolId, formatLoginId(kind, n, year));
     if (!(await isLoginIdTaken(ctx, id))) return id;
   }
   throw conflict("Could not generate a free Login ID. Enter one manually.");
@@ -184,14 +207,16 @@ export async function reserveAccount(ctx: MutationCtx, input: ReserveAccountInpu
   if (input.role === "student" && !input.seedStudentLoginId) {
     // Students always sign in with their scholar number — never a generated or typed ID.
     loginId = await studentLoginId(ctx, input.schoolId, input.studentId!);
-    if (input.loginId?.trim() && canonicalLoginId(input.loginId) !== loginId) {
+    const typed = input.loginId?.trim() ? canonicalLoginId(input.loginId) : null;
+    if (input.loginId?.trim() && typed !== loginId && (!typed || (await schoolLoginId(ctx, input.schoolId, typed)) !== loginId)) {
       throw new AppError("INVALID_ARGUMENT", `Students sign in with their scholar number (${loginId}); a different Login ID cannot be chosen.`, { loginId: "Students use their scholar number" });
     }
     if (await isLoginIdTaken(ctx, loginId)) throw new AppError("CONFLICT", `Login ID ${loginId} (the scholar number) is already in use by another account.`, { loginId: "Already in use" });
   } else if (input.loginId !== undefined && input.loginId.trim() !== "") {
-    loginId = normalizeLoginId(input.loginId);
-    if (await isLoginIdTaken(ctx, loginId)) throw new AppError("CONFLICT", `Login ID ${loginId} is already in use.`, { loginId: "Already in use" });
-    await syncLoginIdCounter(ctx, input.schoolId, loginId);
+    const local = normalizeLoginId(input.loginId);
+    loginId = await schoolLoginId(ctx, input.schoolId, local);
+    if (await isLoginIdTaken(ctx, loginId)) throw new AppError("CONFLICT", `Login ID ${local} is already in use.`, { loginId: "Already in use" });
+    await syncLoginIdCounter(ctx, input.schoolId, local);
   } else {
     loginId = await generateLoginId(ctx, input.schoolId, input.kind, input.year);
   }

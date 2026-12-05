@@ -561,7 +561,7 @@ export function createSeedDatabase(today: string = todayISO()): Database {
 
   // ------------------------------------------------------------ Accounts
   const users: UserAccount[] = [
-    { id: "u_admin", email: "admin@asteracademy.edu", role: "admin", displayName: "Aanya Jain", phone: "+91 98450 10001", title: "Principal" },
+    { id: "u_admin", email: "admin@asteracademy.edu", role: "admin", displayName: "Rajesh Sharma", phone: "+91 98450 10001", title: "Principal" },
   ];
   for (const t of teachers) {
     const isDemo = t.id === "t_verma";
@@ -612,7 +612,7 @@ export function createSeedDatabase(today: string = todayISO()): Database {
       email: "office@asteracademy.edu",
       website: "www.asteracademy.edu",
       affiliation: "CBSE Affiliation No. 830417",
-      principalName: "Aanya Jain",
+      principalName: "Rajesh Sharma",
       currentAcademicYearId: AY_ID,
       settings: {
         attendanceLateCountsAsPresent: true,
