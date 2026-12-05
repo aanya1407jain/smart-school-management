@@ -64,19 +64,15 @@ describe("live admin / teacher sessions", () => {
     expect(Array.isArray(await me.query(api.attendance.dailyOverview, { date: "2026-07-01" }))).toBe(true);
   });
 
-  test("a newly issued password is temporary: no school data until the owner changes it (SEC-01)", async () => {
+  test("a teacher keeps the issued password: signed in at once, cannot change it (Dec 2026 rule)", async () => {
     const t = makeTest();
     const A = await createSchool(t, "alpha");
     const admin = await as(t, A.users.admin);
     const teacherId = await t.run((ctx) => ctx.db.insert("teachers", { schoolId: A.schoolId, employeeId: "E-78", firstName: "Om", lastName: "K", specializationSubjectIds: [], status: "active" }));
     const acc = await admin.action(api.accounts.create, { person: { kind: "teacher", teacherId } });
     const m = (await t.run((ctx) => ctx.db.get(acc.membershipId)))!;
-    const pending = await as(t, m.userId!);
-    const before = await pending.query(api.users.session, {});
-    expect(before).toMatchObject({ status: "passwordChangeRequired", loginId: acc.loginId, schoolName: "School alpha" });
-    expect("viewer" in before).toBe(false); // no permissions or school data before the change
-    expect(await errorCode(pending.query(api.users.viewer, {}))).toBe("PASSWORD_CHANGE_REQUIRED");
-    const me = await changeOwnPassword(t, m.userId!, acc.temporaryPassword);
+    const me = await as(t, m.userId!);
+    expect(await errorCode(me.action(api.account.changePassword, { currentPassword: acc.temporaryPassword, newPassword: "My#Own-Pass1" }))).toBe("FORBIDDEN");
     const s = await me.query(api.users.session, {});
     expect(s.status === "signedIn" && s.viewer.role === "teacher").toBe(true);
     expect((await me.query(api.users.viewer, {})).role).toBe("teacher");

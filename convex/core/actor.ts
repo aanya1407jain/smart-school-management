@@ -68,6 +68,18 @@ export function passwordChangePending(user: Pick<Doc<"users">, "requiresPassword
   return user.requiresPasswordChange === true || user.defaultPassword === true;
 }
 
+/**
+ * For school members: must they replace their password now? Only administrators
+ * replace an issued password (teachers and students keep the one the school
+ * gives them). The former SHARED student default is public, so it must still go.
+ */
+export function schoolPasswordChangePending(
+  user: Pick<Doc<"users">, "requiresPasswordChange" | "defaultPassword">,
+  roles: Doc<"schoolMemberships">["role"][],
+): boolean {
+  return user.defaultPassword === true || (user.requiresPasswordChange === true && roles.includes("admin"));
+}
+
 export async function requireAuthenticatedUser(ctx: QueryCtx): Promise<Doc<"users">> {
   const user = await getCurrentUser(ctx);
   if (!user) throw unauthenticated();
@@ -123,8 +135,8 @@ export async function requireActor(
   opts: { allowPendingPasswordChange?: boolean } = {},
 ): Promise<Actor> {
   const user = await requireAuthenticatedUser(ctx);
-  if (!opts.allowPendingPasswordChange && passwordChangePending(user)) throw passwordChangeRequired();
   const memberships = await activeMembershipsOf(ctx, user._id);
+  if (!opts.allowPendingPasswordChange && schoolPasswordChangePending(user, memberships.map((x) => x.membership.role))) throw passwordChangeRequired();
   if (memberships.length === 0) throw noSchoolAccess();
 
   let chosen: (typeof memberships)[number] | undefined;

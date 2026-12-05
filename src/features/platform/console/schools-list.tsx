@@ -14,7 +14,9 @@ import { buttonClass } from "@/components/ui/button";
 import { usePlatformSchools, type PlatformSchoolRow } from "../platform-api";
 import { LifecyclePill, PLAN_LABEL, PlatformShell, fmtDate } from "./shell";
 
-type Filter = "all" | LifecycleStatus;
+type Filter = "all" | LifecycleStatus | "due";
+
+const isDue = (r: PlatformSchoolRow, now = Date.now()) => r.deletionDueAt != null && r.deletionDueAt <= now;
 
 const COLUMNS: Column<PlatformSchoolRow>[] = [
   {
@@ -30,7 +32,9 @@ const COLUMNS: Column<PlatformSchoolRow>[] = [
   { key: "plan", header: "Plan", cell: (r) => <span className="text-ink-soft">{PLAN_LABEL[r.plan] ?? r.plan}</span> },
   {
     key: "days", header: "Time left",
-    cell: (r) => r.daysLeft === null ? <span className="text-ink-muted">—</span>
+    cell: (r) => r.deletionDueAt != null
+      ? (isDue(r) ? <span className="font-medium text-plum">Due for deletion</span> : <span className="text-ink-soft">Delete due {fmtDate(r.deletionDueAt)}</span>)
+      : r.daysLeft === null ? <span className="text-ink-muted">—</span>
       : r.status === "trial" ? <span className="figures text-ink-soft">{r.daysLeft} days left</span>
         : r.status === "read_only" ? <span className="figures text-pd-warning">Access ends in {r.daysLeft} days</span>
           : <span className="figures text-ink-soft">Licence: {r.daysLeft} days</span>,
@@ -44,8 +48,8 @@ export function PlatformSchools() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const all = usePlatformSchools({ search });
-  const rows = all?.filter((r) => filter === "all" || r.status === filter);
-  const count = (s: Filter) => (all ? (s === "all" ? all.length : all.filter((r) => r.status === s).length) : null);
+  const rows = all?.filter((r) => filter === "all" || (filter === "due" ? isDue(r) : r.status === filter));
+  const count = (s: Filter) => (all ? (s === "all" ? all.length : all.filter((r) => (s === "due" ? isDue(r) : r.status === s)).length) : null);
 
   return (
     <PlatformShell>
@@ -66,6 +70,7 @@ export function PlatformSchools() {
             { value: "trial", label: "Trial", count: count("trial") },
             { value: "read_only", label: "Read-only", count: count("read_only") },
             { value: "suspended", label: "Suspended", count: count("suspended") },
+            { value: "due", label: "Due for deletion", count: count("due") },
           ]}
         />
         <SearchInput value={search} onChange={setSearch} placeholder="Search name, code or city" className="lg:w-[320px]" label="Search schools" />

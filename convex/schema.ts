@@ -115,6 +115,8 @@ export default defineSchema({
     trialEndsAt: v.optional(v.number()),
     /** Set by a platform operator ("Make read-only"); cleared on reactivation. */
     readOnlySince: v.optional(v.number()),
+    /** Set when a platform operator suspends the school; cleared on reactivation. */
+    suspendedAt: v.optional(v.number()),
     /** Self-hosted: the installed, signature-checked licence (convex/licence.ts). */
     licence: v.optional(v.object({
       licenceId: v.string(),
@@ -468,6 +470,8 @@ export default defineSchema({
     accuracyM: v.optional(v.number()),
     /** Distance from the school's saved location, metres (when both are known). */
     distanceM: v.optional(v.number()),
+    /** The phone's time zone at check-in (IANA name), when it sent one. */
+    deviceTimeZone: v.optional(v.string()),
     selfieStorageId: v.optional(v.id("_storage")),
     /** Set when the selfie was removed by the retention job. */
     selfieDeletedAt: v.optional(v.number()),

@@ -445,7 +445,7 @@ describe("source inventory: every public function is classified", () => {
   });
 
   test("each report requires the module its data comes from", () => {
-    for (const [file, name, mod] of [["studentReports", "enrollmentSummary", "students"], ["studentReports", "studentStatistics", "students"], ["attendanceReports", "attendanceSummary", "attendance"], ["attendanceReports", "attendanceReport", "attendance"], ["attendanceReports", "lowAttendance", "attendance"], ["feeReports", "feeSummary", "finance"], ["examReports", "examPerformance", "academics"]]) {
+    for (const [file, name, mod] of [["studentReports", "enrollmentSummary", "students"], ["studentReports", "studentStatistics", "students"], ["attendanceReports", "attendanceSummary", "attendance"], ["attendanceReports", "attendanceReport", "attendance"], ["attendanceReports", "lowAttendance", "attendance"], ["feeReports", "feeSummary", "finance"], ["examReports", "examPerformance", "academics"], ["attendanceReports", "exportAttendanceSheet", "attendance"], ["feeReports", "exportFeeSheet", "finance"], ["examReports", "exportMarksSheet", "academics"]]) {
       const src = readFileSync(join(dir, `${file}.ts`), "utf8");
       const body = src.slice(src.indexOf(`export const ${name} =`), src.indexOf(`export const ${name} =`) + 600);
       expect([name, body.includes(`requireModule(ctx, ctx.actor.schoolId, "${mod}")`)]).toEqual([name, true]);

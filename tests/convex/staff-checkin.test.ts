@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { assessCheckIn, distanceM, CHECK_IN_CONSENT_VERSION } from "../../convex/staffCheckIn";
+import { assessCheckIn, distanceM, regionMismatch, utcOffsetMinutes, CHECK_IN_CONSENT_VERSION } from "../../convex/staffCheckIn";
 import { todayIn } from "../../convex/model/calendar";
 import { as, createSchool, errorCode, makeTest } from "./fixtures";
 
@@ -40,6 +40,24 @@ describe("check-in rules (pure)", () => {
     expect(flags({ school: { radiusM: 150, selfieRequired: false } })).toEqual(["school_location_unset"]);
     // 300 km in 10 minutes.
     expect(flags({ previous: { latitude: 26.0, longitude: 77.4, at: NOW - 600_000 } })).toContain("impossible_jump");
+  });
+
+  test("a phone set to another region than the school is flagged (VPN / location apps)", () => {
+    const flags = (device: { timeZone?: string; utcOffsetMin?: number } | null) =>
+      assessCheckIn({ school: rules, reading: NEAR, hasSelfie: true, clientTime: NOW, serverNow: NOW, schoolTimeZone: "Asia/Kolkata", device }).flags;
+    expect(utcOffsetMinutes("Asia/Kolkata", NOW)).toBe(330);
+    expect(utcOffsetMinutes("Not/AZone", NOW)).toBeNull();
+    // Same region: by offset, by name, or by the old alias name.
+    expect(flags({ timeZone: "Asia/Kolkata", utcOffsetMin: 330 })).toEqual([]);
+    expect(flags({ timeZone: "Asia/Calcutta" })).toEqual([]);
+    expect(flags(null)).toEqual([]);
+    // Another region.
+    expect(flags({ timeZone: "America/New_York", utcOffsetMin: -300 })).toEqual(["region_mismatch"]);
+    expect(flags({ timeZone: "Europe/Amsterdam" })).toEqual(["region_mismatch"]);
+    expect(flags({ utcOffsetMin: 480 })).toEqual(["region_mismatch"]);
+    // Unknown values never raise the flag on their own.
+    expect(flags({ timeZone: "Not/AZone" })).toEqual([]);
+    expect(regionMismatch(undefined, { utcOffsetMin: -300 }, NOW)).toBe(false);
   });
 
   test("the fence grows with an imprecise reading (indoors), capped", () => {
@@ -105,6 +123,17 @@ describe("check-in (server)", () => {
     const after = await t.run((ctx) => ctx.db.query("staffAttendance").withIndex("by_teacher_date", (q) => q.eq("teacherId", A.classTeacher).eq("date", today)).collect());
     expect(after.map((m) => m.status)).toEqual(["present"]);
     expect((await adminA.query(api.audit.list, { action: "staff_attendance.check_in_approved" })).length).toBe(1);
+  });
+
+  test("a check-in from a phone set to another region is flagged and shows the phone's time zone", async () => {
+    const { adminA, teacherA, today } = await setup();
+    await enable(adminA);
+    await teacherA.mutation(api.staffCheckIn.acceptCheckInConsent, { version: CHECK_IN_CONSENT_VERSION });
+    const r = await teacherA.mutation(api.staffCheckIn.checkIn, { location: NEAR, clientTime: now(), device: { timeZone: "America/New_York", utcOffsetMin: -300 } });
+    expect(r.status).toBe("flagged");
+    expect(r.flags).toEqual(["region_mismatch"]);
+    const list = await adminA.query(api.staffCheckIn.checkInsByDate, { date: today });
+    expect(list.rows.find((x) => x.checkIn)?.checkIn).toMatchObject({ deviceTimeZone: "America/New_York", flags: ["region_mismatch"] });
   });
 
   test("schools are isolated; teachers cannot review or list", async () => {

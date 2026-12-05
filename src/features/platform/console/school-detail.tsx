@@ -230,6 +230,13 @@ function Detail({ s }: { s: School }) {
                 {!l.readOnlySince && s.status !== "suspended" && <Button variant="outline" className="w-full justify-start" onClick={() => open("readOnly")}>Make read-only</Button>}
                 {s.status !== "suspended" && <Button variant="outline" className="w-full justify-start text-plum" onClick={() => open("suspend")}>Suspend school</Button>}
                 <Button variant="danger" className="w-full justify-start" disabled={!s.canDelete} onClick={() => open("delete")}>Delete school</Button>
+                {s.deletionDueAt != null && (
+                  <p className={s.deletionDueAt <= Date.now() ? "rounded-xl bg-blush px-3 py-2 text-[12.5px] font-medium text-plum" : "text-[12.5px] text-ink-muted"}>
+                    {s.deletionDueAt <= Date.now()
+                      ? `Due for deletion since ${fmtDate(s.deletionDueAt)}. ${s.status !== "suspended" ? "Suspend it, then export" : "Export"} and delete.`
+                      : `Due for deletion on ${fmtDate(s.deletionDueAt)} unless it is reactivated.`}
+                  </p>
+                )}
                 {!s.canDelete && <p className="text-[12.5px] text-ink-muted">Delete becomes available once the school is suspended and exported in the last 7 days.</p>}
               </div>
             </Panel>

@@ -12,7 +12,9 @@ import { formatDate } from "@/lib/utils/dates";
 import { useCanWrite, lifecycleNotice } from "@/features/school-lifecycle/lifecycle";
 import { useLicence } from "./use-licence";
 
-const date = (ms: number) => formatDate(new Date(ms).toISOString().slice(0, 10));
+// Licence dates are Indian-time days (issuedAt = 00:00 IST, expiresAt = 23:59 IST): read them in IST,
+// not UTC, or "issued 5 Dec" shows as 4 Dec.
+const date = (ms: number) => formatDate(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms));
 
 export function LicencePanel() {
   const { status, install } = useLicence();

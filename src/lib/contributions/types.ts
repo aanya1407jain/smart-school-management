@@ -104,6 +104,26 @@ export interface ReportTabsContribution {
   tabs: { value: string; label: string; visible(can: (p: Permission) => boolean): boolean; Content: ComponentType }[];
 }
 
+/** A sheet the server returns for Reports → Data exports; the browser saves it as .xlsx. */
+export type DataExportSheet = { filename: string; sheet: string; headers: string[]; rows: string[][] };
+
+/** One card on Reports → Data exports. `useRun` is a hook returning the download call. */
+export type DataExportItem = {
+  type: string;
+  title: string;
+  description: string;
+  Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  visible(can: (p: Permission) => boolean): boolean;
+  useRun(): () => Promise<DataExportSheet>;
+};
+
+/** Data-export cards a module adds (only shown when the school has the module). */
+export interface DataExportsContribution {
+  module: ModuleKey;
+  order: number;
+  items: DataExportItem[];
+}
+
 /** What a contributed Academics-setup tab receives (Core records of the selected year). */
 export type AcademicsSetupCtx = {
   year: FunctionReturnType<typeof api.academics.listAcademicYears>[number] | null;
@@ -142,6 +162,7 @@ export interface ModuleUiContributions {
   staffProfile?: StaffProfileContribution;
   academicsSetup?: AcademicsSetupContribution;
   reportTabs?: ReportTabsContribution;
+  dataExports?: DataExportsContribution;
   adminDashboard?: AdminDashboardContribution;
   studentDashboard?: StudentDashboardContribution;
   studentProfile?: StudentProfileContribution;

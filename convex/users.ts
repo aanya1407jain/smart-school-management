@@ -20,7 +20,7 @@ import { v } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { schoolQuery } from "./core/functions";
-import { activeMembershipsOf, getCurrentUser, passwordChangePending, requireActor, type Actor } from "./core/actor";
+import { activeMembershipsOf, getCurrentUser, requireActor, schoolPasswordChangePending, type Actor } from "./core/actor";
 import { linkedStudentIds } from "./core/authorization";
 import { AppError } from "./core/errors";
 import { fullName, teacherDisplayName } from "./model/academics";
@@ -120,7 +120,7 @@ export const session = query({
     const memberships = await membershipsOf(ctx, user._id);
     try {
       const actor = await requireActor(ctx, membershipId, { allowPendingPasswordChange: true });
-      if (passwordChangePending(user)) {
+      if (schoolPasswordChangePending(user, memberships.map((m) => m.role))) {
         const school = await ctx.db.get(actor.schoolId);
         return {
           status: "passwordChangeRequired" as const,

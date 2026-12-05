@@ -58,6 +58,7 @@ import type * as model_calendar from "../model/calendar.js";
 import type * as model_counters from "../model/counters.js";
 import type * as model_email from "../model/email.js";
 import type * as model_examRecords from "../model/examRecords.js";
+import type * as model_exportSheets from "../model/exportSheets.js";
 import type * as model_feeData from "../model/feeData.js";
 import type * as model_feeMath from "../model/feeMath.js";
 import type * as model_feeRecords from "../model/feeRecords.js";
@@ -169,6 +170,7 @@ declare const fullApi: ApiFromModules<{
   "model/counters": typeof model_counters;
   "model/email": typeof model_email;
   "model/examRecords": typeof model_examRecords;
+  "model/exportSheets": typeof model_exportSheets;
   "model/feeData": typeof model_feeData;
   "model/feeMath": typeof model_feeMath;
   "model/feeRecords": typeof model_feeRecords;

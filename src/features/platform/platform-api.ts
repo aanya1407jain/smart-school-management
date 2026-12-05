@@ -27,7 +27,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { ModuleKey } from "@convex/core/modules";
-import { DAY_MS, lifecycleOf, TRIAL_DEFAULT_DAYS, type LifecycleStatus } from "@convex/model/schoolLifecycle";
+import { DAY_MS, deletionDueAt, lifecycleOf, TRIAL_DEFAULT_DAYS, type LifecycleStatus } from "@convex/model/schoolLifecycle";
 import { canonicalSchoolCode } from "@convex/model/schoolLogin";
 import { isConvexConfigured } from "@/lib/convex/config";
 
@@ -158,7 +158,7 @@ const delay = () => new Promise((r) => setTimeout(r, 350));
 
 function mockRow(s: MockSchool): PlatformSchoolRow {
   const l = lifecycleOf(s, Date.now());
-  return { schoolId: s.schoolId, code: s.code, name: s.name, city: s.city, state: s.state, status: l.status, reason: l.reason, plan: l.plan, trialEndsAt: l.trialEndsAt, daysLeft: l.daysLeft, students: s.students, teachers: s.teachers, createdAt: s.createdAt, deleted: s.deleted };
+  return { schoolId: s.schoolId, code: s.code, name: s.name, city: s.city, state: s.state, status: l.status, reason: l.reason, plan: l.plan, trialEndsAt: l.trialEndsAt, daysLeft: l.daysLeft, students: s.students, teachers: s.teachers, createdAt: s.createdAt, deleted: s.deleted, deletionDueAt: s.deleted ? null : deletionDueAt(s, Date.now()) };
 }
 function mockDetail(s: MockSchool): PlatformSchoolDetail {
   const now = Date.now();

@@ -71,7 +71,7 @@ export const plan = internalQuery({
   },
 });
 
-/** Rename one account to its scholar number and flag the temporary password (it is set right after, in the action). */
+/** Rename one account to its scholar number; the new password is set right after, in the action (students keep it). */
 export const convertOne = internalMutation({
   args: { membershipId: v.id("schoolMemberships"), to: v.string() },
   handler: async (ctx, { membershipId, to }) => {
@@ -79,7 +79,7 @@ export const convertOne = internalMutation({
     if (!m || m.role !== "student" || !m.loginId) throw notFound("Student account");
     const from = m.loginId;
     await renameLoginId(ctx, m, to);
-    if (m.userId) await ctx.db.patch(m.userId, passwordIssuedFields({ requiresPasswordChange: true }));
+    if (m.userId) await ctx.db.patch(m.userId, passwordIssuedFields({ requiresPasswordChange: false })); // students keep issued passwords
     await writeAudit(ctx, {
       schoolId: m.schoolId, action: "account.login_id_changed", entity: { table: "schoolMemberships", id: m._id },
       summary: `Student login ${from} → ${to} (scholar number); password reset to a temporary password`,

@@ -104,8 +104,8 @@ export function StaffAccessPanel() {
           confirmLabel={COPY[pending.action].label} tone={COPY[pending.action].danger ? "danger" : undefined} loading={busy} onConfirm={confirm} />
       )}
       {adding && <AddStaffLoginModal onClose={() => setAdding(false)} onIssued={(c) => { setAdding(false); setIssued([c]); }} />}
-      {issued && <CredentialsModal open onClose={() => setIssued(null)} credentials={issued} />}
-      <PasswordResetDialog target={resetting} onClose={() => setResetting(null)} />
+      {issued && <CredentialsModal open onCloseAction={() => setIssued(null)} credentials={issued} />}
+      <PasswordResetDialog target={resetting} onCloseAction={() => setResetting(null)} />
     </Card>
   );
 }

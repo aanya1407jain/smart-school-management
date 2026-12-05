@@ -82,7 +82,40 @@ export type CheckInAssessmentInput = {
   capturedAt?: number;
   /** This teacher's most recent earlier reading. */
   previous?: { latitude: number; longitude: number; at: number } | null;
+  /** The school's IANA time zone, e.g. "Asia/Kolkata". */
+  schoolTimeZone?: string;
+  /** The phone's time zone and UTC offset (minutes east of UTC) when "Check in" was pressed. */
+  device?: { timeZone?: string; utcOffsetMin?: number } | null;
 };
+
+/** Minutes east of UTC for `timeZone` at instant `at`, or null if the zone is unknown. */
+export function utcOffsetMinutes(timeZone: string, at: number): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at);
+    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const asUtc = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+    const offset = Math.round((asUtc - Math.floor(at / 1000) * 1000) / 60_000);
+    return Number.isFinite(offset) ? offset : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * VPN / location-changing apps: a web page cannot see whether a VPN is on, but such apps
+ * often also switch the phone to the region they pretend to be in. So a phone whose time
+ * zone differs from the school's is flagged `region_mismatch`. Best effort: a VPN that
+ * leaves the phone's region alone cannot be detected from a browser.
+ */
+export function regionMismatch(schoolTimeZone: string | undefined, device: CheckInAssessmentInput["device"], at: number): boolean {
+  if (!schoolTimeZone || !device) return false;
+  const school = utcOffsetMinutes(schoolTimeZone, at);
+  if (school === null) return false;
+  const phone = typeof device.utcOffsetMin === "number" && Number.isFinite(device.utcOffsetMin)
+    ? device.utcOffsetMin
+    : device.timeZone ? utcOffsetMinutes(device.timeZone, at) : null;
+  return phone !== null && Math.abs(phone - school) >= 30;
+}
 
 /** Flags for a check-in. Empty = nothing suspicious. Pure: no database, no clock. */
 export function assessCheckIn(i: CheckInAssessmentInput): { flags: CheckInFlag[]; distanceM: number | null } {
@@ -107,6 +140,7 @@ export function assessCheckIn(i: CheckInAssessmentInput): { flags: CheckInFlag[]
       if (seconds > 0 && moved > 1000 && moved / seconds > L.maxSpeedMps) flags.push("impossible_jump");
     }
   }
+  if (regionMismatch(i.schoolTimeZone, i.device, i.capturedAt ?? i.serverNow)) flags.push("region_mismatch");
   if (i.capturedAt !== undefined) flags.push("synced_late");
   else if (Math.abs(i.clientTime - i.serverNow) > L.maxClockSkewMs) flags.push("clock_mismatch");
   if (i.school.selfieRequired && !i.hasSelfie) flags.push("no_selfie");
@@ -150,7 +184,7 @@ type CheckInReviewRow = {
   teacherId: Id<"teachers">; name: string; employeeId: string;
   checkIn: null | {
     checkInId: Id<"staffCheckIns">; status: Doc<"staffCheckIns">["status"]; flags: Doc<"staffCheckIns">["flags"];
-    checkedInAt: number; receivedAt: number; distanceM: number | null; accuracyM: number | null;
+    checkedInAt: number; receivedAt: number; distanceM: number | null; accuracyM: number | null; deviceTimeZone: string | null;
     latitude: number | null; longitude: number | null; hasSelfie: boolean; selfieDeleted: boolean;
     reviewedAt: number | null; reviewNote: string | null;
   };
@@ -223,7 +257,7 @@ export const checkInsByDate = attendanceQuery({
         teacherId: t._id, name: teacherDisplayName(t), employeeId: t.employeeId,
         checkIn: c && {
           checkInId: c._id, status: c.status, flags: c.flags, checkedInAt: c.checkedInAt, receivedAt: c.receivedAt,
-          distanceM: c.distanceM ?? null, accuracyM: c.accuracyM ?? null,
+          distanceM: c.distanceM ?? null, accuracyM: c.accuracyM ?? null, deviceTimeZone: c.deviceTimeZone ?? null,
           latitude: c.latitude ?? null, longitude: c.longitude ?? null,
           // No photo URL here: photos are opened one at a time with openCheckInSelfie, which logs the view.
           hasSelfie: !!c.selfieStorageId && !c.selfieDeletedAt,
@@ -357,6 +391,8 @@ export const checkIn = attendanceMutation({
     clientTime: v.number(),
     /** Set only for a check-in captured offline and sent later: the device capture time (ms). */
     capturedAt: v.optional(v.number()),
+    /** The phone's time zone (IANA) and UTC offset in minutes east of UTC, when "Check in" was pressed. */
+    device: v.optional(v.object({ timeZone: v.optional(v.string()), utcOffsetMin: v.optional(v.number()) })),
   },
   handler: async (ctx, a) => {
     const teacher = await myTeacher(ctx);
@@ -397,12 +433,16 @@ export const checkIn = attendanceMutation({
       serverNow: now,
       capturedAt: a.capturedAt,
       previous: last && last.latitude !== undefined && last.longitude !== undefined ? { latitude: last.latitude, longitude: last.longitude, at: last.checkedInAt } : null,
+      schoolTimeZone: school.timezone,
+      device: a.device ?? null,
     });
+    const deviceTimeZone = a.device?.timeZone?.trim().slice(0, 64) || undefined;
     const status = flags.length ? "flagged" as const : "ok" as const;
     const checkInId = await ctx.db.insert("staffCheckIns", {
       schoolId: school._id, teacherId: teacher._id, userId: ctx.actor.userId, date, checkedInAt: at, receivedAt: now,
       ...(loc ? { latitude: loc.latitude, longitude: loc.longitude, accuracyM: Math.round(loc.accuracyM) } : {}),
       ...(dist !== null ? { distanceM: dist } : {}),
+      ...(deviceTimeZone ? { deviceTimeZone } : {}),
       ...(a.selfieStorageId ? { selfieStorageId: a.selfieStorageId } : {}),
       flags, status,
     });

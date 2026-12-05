@@ -254,22 +254,15 @@ describe("self-service credentials: only the owner's own password change (SEC-01
     expect(await signInResult(t, stu.loginId, stu.temporaryPassword)).toBe("OK");
   });
 
-  test("first-credential issuing cannot overwrite a password the owner chose (no OTP bypass)", async () => {
-    const { t, admin, tch, stu, userOf } = await setup();
-    // The teacher set their own password: refused.
-    const [r] = await admin.action(api.accounts.issuePendingCredentials, { targetMembershipIds: [tch.membershipId] });
-    expect(r).toMatchObject({ ok: false });
-    expect(await signInResult(t, tch.loginId, OWN_PASSWORD)).toBe("OK");
-    // A student still on an undelivered temporary password gets a NEW temporary one (signed out; still must change it).
-    const [again] = await admin.action(api.accounts.issuePendingCredentials, { targetMembershipIds: [stu.membershipId] });
-    expect(again).toMatchObject({ ok: true });
-    const rotated = again.ok ? again.temporaryPassword : "";
-    expect(rotated).not.toBe(stu.temporaryPassword);
-    expect(await signInResult(t, stu.loginId, stu.temporaryPassword)).toMatch(/InvalidSecret/);
-    expect(await signInResult(t, stu.loginId, rotated)).toBe("OK");
-    const stuUser = await userOf(stu.membershipId);
-    expect((await t.run((ctx) => ctx.db.get(stuUser)))?.requiresPasswordChange).toBe(true);
-    // Once an administrator set another password, it is refused too.
+  test("first-credential issuing cannot overwrite an existing teacher/student password (no OTP bypass)", async () => {
+    const { t, admin, tch, stu } = await setup();
+    // Teachers and students keep their issued password; replacing it needs the OTP-verified reset.
+    for (const acc of [tch, stu]) {
+      const [r] = await admin.action(api.accounts.issuePendingCredentials, { targetMembershipIds: [acc.membershipId] });
+      expect(r).toMatchObject({ ok: false });
+      expect(await signInResult(t, acc.loginId, acc.temporaryPassword)).toBe("OK");
+    }
+    // After an OTP reset, still refused.
     await overwritePassword(admin, stu.membershipId, "Bala#2026x");
     const [after] = await admin.action(api.accounts.issuePendingCredentials, { targetMembershipIds: [stu.membershipId] });
     expect(after).toMatchObject({ ok: false });
@@ -283,6 +276,6 @@ describe("self-service credentials: only the owner's own password change (SEC-01
     await t.run((ctx) => ctx.db.patch(userId, { mustChangePassword: true, temporaryPasswordIssuedAt: Date.now() - 365 * 24 * 3600 * 1000 }));
     const me = await as(t, userId);
     expect((await me.query(api.attendance.studentHistory, { studentId: A.studentB })).studentId).toBe(A.studentB);
-    expect(await signInResult(t, stu.loginId, OWN_PASSWORD)).toBe("OK");
+    expect(await signInResult(t, stu.loginId, stu.temporaryPassword)).toBe("OK"); // students keep the issued password
   });
 });

@@ -103,13 +103,18 @@ export function pastMonday(): string {
 export const OWN_PASSWORD = "My#Own-Pass1";
 
 /**
- * First sign-in of an account with an issued temporary password (SEC-01):
- * the owner replaces it through the real convex/account.ts changePassword,
- * as the UI forces on /set-password. Returns a caller with full access.
+ * First sign-in of an account with an issued password. Administrators replace
+ * it through the real convex/account.ts changePassword (the UI forces
+ * /set-password); teachers and students KEEP the issued password (Dec 2026
+ * rule), so for them this only signs in. Returns a caller with full access.
  */
 export async function changeOwnPassword(t: T, userId: Id<"users">, currentPassword: string, newPassword = OWN_PASSWORD) {
   const me = await as(t, userId);
-  await me.action(api.account.changePassword, { currentPassword, newPassword });
+  const keepsIssued = await t.run(async (ctx) => {
+    const rows = await ctx.db.query("schoolMemberships").withIndex("by_user", (q) => q.eq("userId", userId)).collect();
+    return rows.length > 0 && !rows.some((m) => m.role === "admin");
+  });
+  if (!keepsIssued) await me.action(api.account.changePassword, { currentPassword, newPassword });
   return me;
 }
 

@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Save, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { Lock, Save, ShieldCheck } from "lucide-react";
 import { services } from "@/lib/services";
 import { useQuery } from "@/lib/hooks/use-query";
 import { useMutation } from "@/lib/hooks/use-mutation";
-import { useActiveStudentId, useSession } from "@/features/auth/session-provider";
+import { SET_PASSWORD_ROUTE, useActiveStudentId, useSession } from "@/features/auth/session-provider";
 import { Avatar, Badge, Button, Card, CardHeader, FormField, Input, PageHeader, QueryView, useToast } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { TeacherProfileView } from "@/features/teachers/teacher-profile";
@@ -17,12 +18,28 @@ export function ProfilePage() {
   if (!user) return null;
   return (
     <div className="space-y-6">
-      <PageHeader title="Profile" description="Your account details. Passwords are managed by your school's administrators — contact the school office to change yours." />
+      <PageHeader title="Profile" description="Your account details and password." />
       <QueryView query={q}>
         {(p) => (
           <AccountCard displayName={p.displayName} loginId={viewer?.loginId ?? "—"} email={p.email} phone={p.phone} roleLabel={p.title ?? ROLE_LABELS[p.role]} canRename={p.role === "admin"} />
         )}
       </QueryView>
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-paper-soft p-2 text-sapphire">
+            <Lock className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-sapphire">Password & Security</h3>
+            <p className="mt-1 text-[13px] text-ink-muted">
+              {user.role === "admin"
+                ? "You can change your password any time with your current one. Forgot it? Another School Admin can issue a one-time reset."
+                : "Your password is set by your school. If you forget it, ask your School Admin to reset it."}
+            </p>
+            {user.role === "admin" && <Link href={SET_PASSWORD_ROUTE} className="mt-2 inline-block text-[13px] font-medium text-lagoon hover:text-sapphire">Change your password</Link>}
+          </div>
+        </div>
+      </Card>
       {user.role === "teacher" && user.teacherId && <TeacherProfileView teacherId={user.teacherId} self />}
       {user.role === "student" && studentId && (
         <div>
@@ -62,4 +79,3 @@ function AccountCard({ displayName, loginId, email, phone, roleLabel, canRename 
     </Card>
   );
 }
-

@@ -22,6 +22,8 @@
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const TRIAL_DEFAULT_DAYS = 120; // 4 months
 export const READ_ONLY_GRACE_DAYS = 30;
+/** A suspended school's data is kept this long, then it is listed as due for deletion (an operator exports and deletes it). */
+export const SUSPENDED_KEEP_DAYS = 30;
 /** Banner threshold: the UI warns on every page when this many days or fewer are left. */
 export const TRIAL_WARNING_DAYS = 14;
 
@@ -40,6 +42,7 @@ export type SchoolLifecycleFields = {
   plan?: SchoolPlan;
   trialEndsAt?: number;
   readOnlySince?: number;
+  suspendedAt?: number;
   licence?: { expiresAt: number | null };
 };
 
@@ -94,6 +97,20 @@ export function lifecycleOf(school: SchoolLifecycleFields, now: number): Lifecyc
   }
   if (plan === "trial") return { ...base, status: "trial", reason: null, daysLeft: daysUntil(endsAt!, now), readOnlySince: null, suspendsAt: null };
   return { ...base, status: "active", reason: null, daysLeft: endsAt !== null ? daysUntil(endsAt, now) : null, readOnlySince: null, suspendsAt: null };
+}
+
+/**
+ * When a suspended school becomes due for deletion: SUSPENDED_KEEP_DAYS after it was suspended
+ * (by the trial/licence dates, or by an operator). Null when it is not suspended, is already
+ * being deleted, or was suspended by an operator before suspension dates were recorded.
+ * Nothing is deleted automatically: the console lists these so an operator exports, then deletes.
+ */
+export function deletionDueAt(school: SchoolLifecycleFields, now: number): number | null {
+  if (school.status === "archived") return null;
+  const l = lifecycleOf(school, now);
+  if (l.status !== "suspended") return null;
+  const since = school.status === "suspended" ? (school.suspendedAt ?? null) : l.suspendsAt;
+  return since === null ? null : since + SUSPENDED_KEEP_DAYS * DAY_MS;
 }
 
 /** Can people of this school sign in and read its data? */

@@ -4,18 +4,16 @@
  *  1. type a new password or generate one;
  *  2. a one-time code is emailed to the ADMINISTRATOR's own address and must
  *     be entered here to authorize the change;
- *  3. the new password is shown once (with copy) to hand to the person.
- * Nothing is kept after the dialog closes. The server enforces everything
- * (admin role + users:manage, code expiry, single use, attempt limit) and
- * writes the PASSWORD_OVERWRITE audit entry.
+ *  3. the new password is shown once (with copy & Excel download) to hand to the person.
  */
 import { useState, type ComponentProps } from "react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { Check, Copy, Eye, EyeOff, MailCheck, ShieldAlert, Wand2 } from "lucide-react";
+import { Check, Copy, Download, Eye, EyeOff, MailCheck, ShieldAlert, Wand2 } from "lucide-react";
 import { Button, FormField, Input, Modal, useToast } from "@/components/ui";
 import { useSchoolAction } from "@/lib/convex/membership";
 import { errorMessage, getAppError } from "@/lib/convex/errors";
+import { downloadXlsx } from "@/lib/utils/xlsx";
 import { cn } from "@/lib/utils/cn";
 
 export type ResetTarget = { membershipId: Id<"schoolMemberships">; name: string; loginId: string | null };
@@ -23,7 +21,6 @@ export type ResetTarget = { membershipId: Id<"schoolMemberships">; name: string;
 const RULE_HINT = "At least 8 characters, with a letter and a number";
 const meetsRule = (p: string) => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 
-/** Same shape as the server's generateSecurePassword (convex/model/accounts.ts): 12 unambiguous characters, e.g. "Kq7m-x3Rt-9pWd". */
 export function generateSecurePassword(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   const limit = 65536 - (65536 % alphabet.length);
@@ -39,7 +36,6 @@ export function generateSecurePassword(): string {
   }
 }
 
-/** Password input with a show/hide toggle. Forwards the props FormField injects (id, aria-*, invalid). */
 function PasswordInput({ shown, onToggle, className, ...props }: Omit<ComponentProps<typeof Input>, "type"> & { shown: boolean; onToggle: () => void }) {
   return (
     <div className="relative">
@@ -59,11 +55,11 @@ type Step =
   | { kind: "otp"; challengeId: Id<"credentialOtps">; sentTo: string; loginId: string }
   | { kind: "done"; loginId: string };
 
-export function PasswordResetDialog({ target, onClose }: { target: ResetTarget | null; onClose: () => void }) {
-  return target ? <ResetFlow key={target.membershipId} target={target} onClose={onClose} /> : null;
+export function PasswordResetDialog({ target, onCloseAction }: { target: ResetTarget | null; onCloseAction: () => void }) {
+  return target ? <ResetFlow key={target.membershipId} target={target} onCloseAction={onCloseAction} /> : null;
 }
 
-function ResetFlow({ target, onClose }: { target: ResetTarget; onClose: () => void }) {
+function ResetFlow({ target, onCloseAction }: { target: ResetTarget; onCloseAction: () => void }) {
   const { toast } = useToast();
   const requestOtp = useSchoolAction(api.credentials.requestPasswordOverwriteOtp);
   const verify = useSchoolAction(api.credentials.verifyOtpAndSetPassword);
@@ -118,7 +114,14 @@ function ResetFlow({ target, onClose }: { target: ResetTarget; onClose: () => vo
     }
   };
 
-  const close = () => { setPassword(""); setCode(""); onClose(); };
+  const downloadSheet = (loginId: string) => {
+    downloadXlsx(`password-reset-${loginId}-${new Date().toISOString().slice(0, 10)}`, [
+      ["Name", "Login ID", "New Password"],
+      [target.name, loginId, password],
+    ], "Password reset");
+  };
+
+  const close = () => { setPassword(""); setCode(""); onCloseAction(); };
   const footer =
     step.kind === "password" ? (
       <>
@@ -131,7 +134,12 @@ function ResetFlow({ target, onClose }: { target: ResetTarget; onClose: () => vo
         <Button onClick={confirm} loading={busy}>Confirm and update</Button>
       </>
     ) : (
-      <Button onClick={close}>Done</Button>
+      <>
+        <Button variant="outline" onClick={() => downloadSheet(step.loginId)}>
+          <Download className="h-4 w-4" /> Download Excel
+        </Button>
+        <Button onClick={close}>Done</Button>
+      </>
     );
 
   return (
@@ -188,7 +196,7 @@ function ResetFlow({ target, onClose }: { target: ResetTarget; onClose: () => vo
         <div className="space-y-4" data-testid="reset-done-step">
           <div role="note" className="flex items-start gap-2.5 rounded-xl border border-plum/20 bg-plum/5 px-4 py-3 text-[13px] text-plum">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <span>This password is shown only now and is not stored anywhere readable. Share it privately with {target.name}.</span>
+            <span>This password is shown or downloaded only once and is not stored anywhere readable. Share it privately with {target.name}.</span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-4 py-3">
             <p className="text-[13px] text-ink-muted">

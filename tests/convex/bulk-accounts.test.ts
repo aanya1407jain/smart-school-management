@@ -75,14 +75,13 @@ describe("bulk account creation", () => {
       for (const c of creds) users.push(await ctx.db.query("users").withIndex("by_login_id", (q) => q.eq("loginId", c.loginId)).unique());
       return { users, rolls: (await ctx.db.query("enrollments").collect()).map((e) => [e._id, e.rollNo]), items: await ctx.db.query("bulkAccountJobItems").collect() };
     });
-    expect(state.users.every((u) => u?.requiresPasswordChange === true && u.defaultPassword === undefined && u.mustChangePassword === undefined)).toBe(true);
+    // Students keep the issued password (Dec 2026 rule): no forced-change flag.
+    expect(state.users.every((u) => u !== null && u.requiresPasswordChange === undefined && u.defaultPassword === undefined && u.mustChangePassword === undefined)).toBe(true);
     expect(state.rolls).toEqual(rollsBefore); // creating accounts never touches enrollments
     expect(JSON.stringify(state.items)).not.toMatch(/[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}/); // no password stored
-    // The temporary password must be changed first; then the account is usable.
+    // Students keep the issued password: the account is usable straight away.
     const u0 = state.users[0]!;
-    expect(await errorCode((await as(t, u0._id)).query(api.users.viewer, {}))).toBe("PASSWORD_CHANGE_REQUIRED");
-    const student = await changeOwnPassword(t, u0._id, creds.find((c) => c.loginId === u0.loginId)!.temporaryPassword);
-    expect((await student.query(api.users.viewer, {})).role).toBe("student");
+    expect((await (await as(t, u0._id)).query(api.users.viewer, {})).role).toBe("student");
     // Audit: start + completion, without passwords.
     const audit = await t.run(async (ctx) => (await ctx.db.query("auditLogs").collect()).filter((a) => a.action.startsWith("accounts.bulk_")));
     expect(audit.map((a) => a.action).sort()).toEqual(["accounts.bulk_completed", "accounts.bulk_started"]);

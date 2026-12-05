@@ -171,9 +171,30 @@ const photo = await openSelfie(checkInId);
 | `suspicious_accuracy` | Location looks simulated (too perfect) |
 | `impossible_jump` | Moved impossibly fast since last check-in |
 | `clock_mismatch` | Phone clock is wrong (>10 min) |
+| `region_mismatch` | Phone set to another region (VPN?) — the phone's time zone differs from the school's by 30+ min. Best-effort VPN / location-app signal: a web page cannot see a VPN directly, and a VPN that leaves the phone's region alone is not detected. The review row shows `deviceTimeZone`. |
 | `synced_late` | Sent later (was offline) |
 | `no_selfie` | No selfie |
 | `school_location_unset` | School location not set |
+
+---
+
+### Phase 2 — face match + liveness (NOT built; planned)
+
+Decided 5 Dec 2026: keep for later. Notes for when it starts:
+
+- **Law first.** A face template is biometric (sensitive) personal data under India's DPDP Act 2023.
+  Needs explicit, separate consent (a new consent version), a stated purpose, a retention limit,
+  deletion when the teacher leaves, and a way to check in without it (fallback = today's flow + review).
+- **Enrolment.** The principal approves one enrolment photo per teacher, taken in person at school.
+  Store only the face *embedding* (a list of numbers), never extra photos; delete it when the teacher leaves.
+- **Check-in.** On the phone: a short live prompt (blink, or turn the head left/right — random order)
+  checked by an in-browser face-landmark model; then one still frame → embedding → compared with the
+  enrolled one. No video is stored or sent. Result = new flags (`face_mismatch`, `liveness_failed`),
+  still **flagged for review, never refused**, same as Phase 1.
+- **Where it runs.** In the browser (works offline, nothing biometric leaves the phone except the
+  match score), or on the server if phones are too slow — decide after testing on the school's cheapest phones.
+- **Library.** Pick a maintained, self-hostable model (model files served from our own app, not a third-party CDN).
+- **Tests.** Same pattern as Phase 1: pure scoring rules unit-tested; flags reviewed on the principal's page.
 
 ---
 
@@ -312,6 +333,15 @@ The server enforces it whatever the UI shows: every change is refused with `SCHO
 
 **Mock**: `NEXT_PUBLIC_MOCK_LIFECYCLE=trial | trial_ending | read_only | suspended` forces that state for whoever is signed in (UI only — the server is unaffected).
 
+### Due for deletion (Dec 2026)
+
+Nothing is deleted automatically. A suspended school is listed as **due for deletion**
+`SUSPENDED_KEEP_DAYS` (30) days after it was suspended — by the trial/licence dates, or by an
+operator (`schools.suspendedAt`, set by `platform:suspend`, cleared on reactivation).
+`listSchools` rows carry `deletionDueAt`; the console has a **Due for deletion** filter and the school
+page says "Due for deletion on …" / "Due for deletion since … Export and delete." The operator then
+exports and deletes (delete still needs: suspended + export in the last 7 days + typed school code).
+
 ## Part E — Licence for self-hosted schools (backend, tests, hook DONE locally)
 
 A self-hosted school receives a licence text from us and pastes it into **Settings → Licence** (admins only).
@@ -343,6 +373,10 @@ CLI-only (internal functions). Each needs the owner's approval on a real deploym
 | `npx tsx scripts/licence/sign.ts <private-key-file> '<payload JSON>'` | Issue a licence (payload format in `convex/model/licenceFormat.ts`) |
 | `npx convex env set LICENCE_PUBLIC_KEY <value>` | On each self-hosted deployment |
 | `npx convex run licence:installFromCli '{"licenceText":"ATRIUM-LICENCE-1...."}'` | Install when the admin cannot sign in |
+
+A school created with `setup:initSchool` on a server that has `LICENCE_PUBLIC_KEY` starts on the
+`self_hosted` plan (read-only until its licence is installed). Server setup (e.g. Airtel) is on hold
+until the school confirms its hosting.
 
 ---
 

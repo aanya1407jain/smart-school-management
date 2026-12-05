@@ -27,16 +27,13 @@ async function setup() {
 const userOf = (t: T, membershipId: Id<"schoolMemberships">) => t.run(async (ctx) => (await ctx.db.get(membershipId))!.userId! as Id<"users">);
 
 /**
- * Sign in as the new account: the issued password is temporary (SEC-01), so
- * the session first reports passwordChangeRequired and school data is refused;
- * after the owner changes it the portal is available.
+ * Sign in as the new account: students KEEP the issued password (Dec 2026
+ * rule), so the portal is available at once and changing it is refused.
  */
 async function firstLogin(t: T, userId: Id<"users">, issuedPassword: string) {
-  const pending = await as(t, userId);
-  expect((await pending.query(api.users.session, {})).status).toBe("passwordChangeRequired");
-  expect(await errorCode(pending.query(api.studentPortal.myProfile, {}))).toBe("PASSWORD_CHANGE_REQUIRED");
-  const me = await changeOwnPassword(t, userId, issuedPassword);
+  const me = await as(t, userId);
   expect((await me.query(api.users.session, {})).status).toBe("signedIn");
+  expect(await errorCode(me.action(api.account.changePassword, { currentPassword: issuedPassword, newPassword: "My#Own-Pass1" }))).toBe("FORBIDDEN");
   return me;
 }
 

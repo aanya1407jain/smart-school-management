@@ -148,7 +148,7 @@ export function BulkAccountRun({ jobId, onClose, autoPrepare }: { jobId: JobId; 
     downloadCsv(`student-accounts-${new Date().toISOString().slice(0, 10)}`, [
       ["Student name", "Scholar No.", "Class", "Login ID", "Default password", "Note"],
       // `admissionNo` carries the scholar number (convex/bulkAccounts.ts); the Login ID is the same number.
-      ...credentials.map((c) => [c.displayName, c.admissionNo, c.section, c.loginId, c.temporaryPassword, "Must be changed at first sign-in"]),
+      ...credentials.map((c) => [c.displayName, c.admissionNo, c.section, c.loginId, c.temporaryPassword, "Student keeps this password; the School Admin resets it if forgotten"]),
     ]);
     setDownloaded(true);
   };
@@ -213,7 +213,7 @@ export function BulkAccountRun({ jobId, onClose, autoPrepare }: { jobId: JobId; 
           <p className="flex items-start gap-2.5 rounded-xl border border-lagoon/25 bg-teal-soft px-4 py-3 text-[13px] text-lagoon">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span>
-              Each student signs in with their scholar number as the Login ID and the school&apos;s default password. Students must change it at first sign-in.
+              Each student signs in with their scholar number as the Login ID and the password issued here. Students keep this password and cannot change it; if one is forgotten, a School Admin resets it.
               Passwords are shown only during this run — download the CSV before closing.
             </span>
           </p>

@@ -3,12 +3,16 @@
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { moduleQuery } from "./core/functions";
+import { moduleMutation, moduleQuery } from "./core/functions";
 import { requireModule } from "./model/modules";
 import { getInSchool, requirePermission } from "./core/authorization";
 import { conflict } from "./core/errors";
+import { fullName } from "./model/academics";
+import { exportContext, recordExport, type ExportSheet } from "./model/exportSheets";
 
 const administrationQuery = moduleQuery("administration");
+/** Data exports: allowed while the school is read-only (reading, audited). */
+const administrationReadMutation = moduleMutation("administration", { allowReadOnly: true });
 
 export const examPerformance = administrationQuery({
   args: { examId: v.id("exams") },
@@ -52,5 +56,47 @@ export const examPerformance = administrationQuery({
       subjects: subjects.sort((a, b) => a.subject.localeCompare(b.subject)),
       sections: sectionRows.sort((a, b) => a.section.localeCompare(b.section, undefined, { numeric: true })),
     };
+  },
+});
+
+// ================================================================ data export (Reports → Data exports)
+// Built here so only schools with this module can export it. Shared rules: model/exportSheets.ts.
+
+/** Every mark entered this year (exam × subject × student), as a sheet. Allowed while read-only. */
+export const exportMarksSheet = administrationReadMutation({
+  args: {},
+  handler: async (ctx): Promise<ExportSheet> => {
+    const { actor } = ctx;
+    await requireModule(ctx, ctx.actor.schoolId, "academics");
+    requirePermission(actor, "reports:read");
+    const { school, yearId, sections } = await exportContext(ctx, actor.schoolId);
+    const headers = ["Student Name", "Scholar No", "Class & Section", "Exam", "Subject", "Marks Obtained", "Max Marks", "Absent"];
+    const exams = await ctx.db.query("exams").withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId)).collect();
+    const subjects = await ctx.db.query("subjects").withIndex("by_school_code", (q) => q.eq("schoolId", actor.schoolId)).collect();
+    const subjectName = new Map(subjects.map((sub) => [sub._id, sub.name]));
+    const students = await ctx.db.query("students").withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId)).collect();
+    const studentById = new Map(students.map((st) => [st._id, st]));
+    const rows: string[][] = [];
+    for (const exam of exams) {
+      for (const classId of exam.classIds) {
+        const papers = await ctx.db.query("examSubjects").withIndex("by_exam_class", (q) => q.eq("examId", exam._id).eq("classId", classId)).collect();
+        for (const paper of papers) {
+          if (paper.schoolId !== actor.schoolId) continue;
+          for (const sec of sections) {
+            if (sec.classId !== classId) continue;
+            const markRows = await ctx.db.query("marks").withIndex("by_paper_section", (q) => q.eq("examSubjectId", paper._id).eq("sectionId", sec._id)).collect();
+            for (const m of markRows) {
+              const st = studentById.get(m.studentId);
+              if (!st) continue;
+              rows.push([
+                fullName(st), st.scholarNo ?? "", sec.displayName, exam.name, subjectName.get(paper.subjectId) ?? "",
+                m.marks !== undefined ? String(m.marks) : "", String(paper.maxMarks), m.isAbsent ? "Yes" : "No",
+              ]);
+            }
+          }
+        }
+      }
+    }
+    return await recordExport(ctx, actor, school, "marks", headers, rows);
   },
 });

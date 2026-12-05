@@ -6,13 +6,28 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { DAY_MS, lifecycleOf, READ_ONLY_GRACE_DAYS } from "../../convex/model/schoolLifecycle";
+import { DAY_MS, deletionDueAt, lifecycleOf, READ_ONLY_GRACE_DAYS, SUSPENDED_KEEP_DAYS } from "../../convex/model/schoolLifecycle";
 import { as, createSchool, errorCode, makeTest, type T } from "./fixtures";
 
 const NOW = Date.UTC(2026, 11, 4, 6);
 
 describe("lifecycleOf (pure)", () => {
   const school = (x: Record<string, unknown>) => ({ status: "active" as const, ...x });
+
+  test("a suspended school becomes due for deletion after the keep period (never automatically deleted)", () => {
+    const end = NOW - 100 * DAY_MS;
+    const suspendsAt = end + READ_ONLY_GRACE_DAYS * DAY_MS;
+    // Not suspended yet: no date.
+    expect(deletionDueAt(school({ plan: "trial", trialEndsAt: NOW + DAY_MS }), NOW)).toBeNull();
+    expect(deletionDueAt(school({ plan: "trial", trialEndsAt: NOW - DAY_MS }), NOW)).toBeNull(); // read-only
+    // Suspended by the trial dates: counted from the day access was paused.
+    expect(deletionDueAt(school({ plan: "trial", trialEndsAt: end }), NOW)).toBe(suspendsAt + SUSPENDED_KEEP_DAYS * DAY_MS);
+    // Suspended by an operator: counted from suspendedAt; unknown for older suspensions.
+    expect(deletionDueAt({ status: "suspended", suspendedAt: NOW - 5 * DAY_MS }, NOW)).toBe(NOW + (SUSPENDED_KEEP_DAYS - 5) * DAY_MS);
+    expect(deletionDueAt({ status: "suspended" }, NOW)).toBeNull();
+    // Already being deleted.
+    expect(deletionDueAt({ status: "archived" }, NOW)).toBeNull();
+  });
 
   test("paid / existing schools are active", () => {
     expect(lifecycleOf(school({}), NOW)).toMatchObject({ status: "active", plan: "paid", daysLeft: null });
