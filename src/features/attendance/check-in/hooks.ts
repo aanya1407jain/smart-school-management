@@ -15,7 +15,7 @@ import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import { todayISO } from "@/lib/utils/dates";
 import type { CheckInDay, CheckInResult, CheckInSettings, MyCheckIn, OpenedSelfie, SaveCheckInSettingsArgs } from "./contract";
 import { CONSENT_NOTICE } from "./contract";
-import { blobToDataUrl, clearQueued, dataUrlToBlob, isNetworkError, loadQueued, saveQueued, type LocationReading, type QueuedCheckIn } from "./device";
+import { blobToDataUrl, clearQueued, dataUrlToBlob, deviceRegion, isNetworkError, loadQueued, saveQueued, type DeviceRegion, type LocationReading, type QueuedCheckIn } from "./device";
 import * as mock from "./mock";
 
 export const CHECK_IN_MOCK = !isConvexConfigured || process.env.NEXT_PUBLIC_MOCK_CHECKIN === "1";
@@ -83,9 +83,9 @@ function useLiveTeacherCheckIn(): TeacherCheckInApi {
   const checkIn = useSchoolMutation(api.staffCheckIn.checkIn);
   const [queued, setQueued] = useState<QueuedCheckIn | null>(null);
 
-  const send = useCallback(async (location: LocationReading | null, selfie: Blob | null, capturedAt?: number) => {
+  const send = useCallback(async (location: LocationReading | null, selfie: Blob | null, capturedAt?: number, device?: DeviceRegion) => {
     const selfieStorageId = selfie ? await uploadSelfie(() => uploadUrl({}), selfie) : undefined;
-    return await checkIn({ location: location ?? undefined, selfieStorageId, clientTime: Date.now(), ...(capturedAt ? { capturedAt } : {}) });
+    return await checkIn({ location: location ?? undefined, selfieStorageId, clientTime: Date.now(), ...(capturedAt ? { capturedAt } : {}), ...(device ? { device } : {}) });
   }, [uploadUrl, checkIn]);
 
   // Send a check-in saved offline as soon as we are online.
@@ -95,7 +95,7 @@ function useLiveTeacherCheckIn(): TeacherCheckInApi {
       const q = loadQueued();
       if (!q || !navigator.onLine) return;
       try {
-        await send(q.location, q.selfieDataUrl ? await dataUrlToBlob(q.selfieDataUrl) : null, q.capturedAt);
+        await send(q.location, q.selfieDataUrl ? await dataUrlToBlob(q.selfieDataUrl) : null, q.capturedAt, q.device);
         clearQueued();
       } catch (e) {
         // A refusal (already checked in, too old…) will not get better: drop it.
@@ -110,12 +110,13 @@ function useLiveTeacherCheckIn(): TeacherCheckInApi {
 
   const submit = useCallback(async ({ location, selfie }: SubmitCheckIn): Promise<CheckInResult> => {
     const capturedAt = Date.now();
+    const device = deviceRegion(new Date(capturedAt));
     try {
       if (!navigator.onLine) throw new Error("offline");
-      return await send(location, selfie);
+      return await send(location, selfie, undefined, device);
     } catch (e) {
       if (!isNetworkError(e)) throw e;
-      const q = { location, capturedAt, selfieDataUrl: selfie ? await blobToDataUrl(selfie) : null };
+      const q = { location, capturedAt, device, selfieDataUrl: selfie ? await blobToDataUrl(selfie) : null };
       saveQueued(q);
       setQueued(q);
       return { queued: true };

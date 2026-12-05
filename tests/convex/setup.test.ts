@@ -42,6 +42,15 @@ describe("setup:initSchool", () => {
     expect(second.loginId).toBe("ADMIN-002");
   });
 
+  test("a self-hosted school starts on the licence plan (read-only until a licence is installed)", async () => {
+    const t = makeTest();
+    const plain = await t.action(internal.setup.initSchool, input);
+    expect((await t.run((ctx) => ctx.db.get(plain.schoolId)))?.plan).toBeUndefined(); // central / cloud: unchanged
+    const t2 = makeTest();
+    const selfHosted = await t2.action(internal.setup.initSchool, { ...input, selfHosted: true });
+    expect((await t2.run((ctx) => ctx.db.get(selfHosted.schoolId)))?.plan).toBe("self_hosted");
+  });
+
   test("rejects invalid school codes and date ranges", async () => {
     const t = makeTest();
     expect(await errorCode(t.action(internal.setup.initSchool, { ...input, school: { ...input.school, code: "TOO-LONG-CODE" } }))).toBe("INVALID_ARGUMENT");

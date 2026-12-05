@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Check, Copy, Download, ShieldAlert } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
-import { downloadCsv } from "@/features/imports/spreadsheet";
+import { downloadXlsx } from "@/lib/utils/xlsx";
 
 export type IssuedCredential = { loginId: string; displayName: string; temporaryPassword: string };
 export type FailedCredential = { displayName: string; error: string };
@@ -21,10 +21,10 @@ export function CredentialsModal({
     }
   };
   const download = () =>
-    downloadCsv(`credentials-${new Date().toISOString().slice(0, 10)}`, [
+    downloadXlsx(`credentials-${new Date().toISOString().slice(0, 10)}`, [
       ["Name", "Login ID", "Password"],
       ...credentials.map((c) => [c.displayName, c.loginId, c.temporaryPassword]),
-    ]);
+    ], "Credentials");
 
   return (
     <Modal

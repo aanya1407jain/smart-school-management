@@ -127,7 +127,7 @@ function DayReview({ date, setDate }: { date: string; setDate: (d: string) => vo
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{r.name} <span className="font-mono text-[12px] text-ink-muted">{r.employeeId}</span></p>
                 {r.checkIn ? (
-                  <p className="text-sm text-ink-muted">{time(r.checkIn.checkedInAt)}{r.checkIn.distanceM !== null ? ` · ${r.checkIn.distanceM} m away` : ""}{r.checkIn.accuracyM !== null ? ` (±${Math.round(r.checkIn.accuracyM)} m)` : ""}</p>
+                  <p className="text-sm text-ink-muted">{time(r.checkIn.checkedInAt)}{r.checkIn.distanceM !== null ? ` · ${r.checkIn.distanceM} m away` : ""}{r.checkIn.accuracyM !== null ? ` (±${Math.round(r.checkIn.accuracyM)} m)` : ""}{r.checkIn.flags.includes("region_mismatch") && r.checkIn.deviceTimeZone ? ` · phone region: ${r.checkIn.deviceTimeZone}` : ""}</p>
                 ) : <p className="text-sm text-ink-muted">Not checked in — mark manually on Staff attendance</p>}
                 {r.checkIn?.flags.length ? <div className="mt-1 flex flex-wrap gap-1">{r.checkIn.flags.map((f) => <Badge key={f} tone="lavender">{FLAG_LABEL[f]}</Badge>)}</div> : null}
                 {r.checkIn?.reviewNote && <p className="mt-1 text-xs text-ink-soft">Note: {r.checkIn.reviewNote}</p>}

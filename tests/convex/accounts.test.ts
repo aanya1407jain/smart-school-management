@@ -57,8 +57,9 @@ describe("accounts.create", () => {
     const { m, user, account } = await memberFor(t, r.membershipId);
     expect(m).toMatchObject({ schoolId: A.schoolId, role: "student", status: "active", studentId: A.studentB, loginId: r.loginId });
     expect(m.teacherId).toBeUndefined();
-    // Temporary: the owner must change it at first sign-in.
-    expect(user).toMatchObject({ loginId: r.loginId, requiresPasswordChange: true });
+    // Students keep the issued password (Dec 2026 rule): no forced change.
+    expect(user).toMatchObject({ loginId: r.loginId });
+    expect(user?.requiresPasswordChange).toBeUndefined();
     expect(user?.defaultPassword).toBeUndefined();
     expect(user?.mustChangePassword).toBeUndefined();
     // A student without a scholar number cannot get an account; a typed Login ID is refused.
@@ -84,21 +85,18 @@ describe("accounts.create", () => {
     expect((await admin.action(api.accounts.create, { person: { kind: "teacher", teacherId: t2 } })).loginId).toBe("TCH-00125");
   });
 
-  test("the issued password works (verified by Convex Auth) but must be changed before any school data (SEC-01)", async () => {
+  test("the issued password works (verified by Convex Auth) and stays the student's password; they cannot change it", async () => {
     const { t, A } = await setup();
     const r = await (await as(t, A.users.admin)).action(api.accounts.create, { person: { kind: "student", studentId: A.studentB } });
     const { m } = await memberFor(t, r.membershipId);
     expect(await signInResult(t, r.loginId, "wrong-pass-1")).toMatch(/InvalidSecret/);
     expect(await signInResult(t, r.loginId, r.temporaryPassword)).toBe("OK");
-    const pending = await as(t, m.userId!);
-    expect((await pending.query(api.users.session, {})).status).toBe("passwordChangeRequired");
-    expect(await errorCode(pending.query(api.attendance.studentHistory, { studentId: A.studentB }))).toBe("PASSWORD_CHANGE_REQUIRED");
-    const student = await changeOwnPassword(t, m.userId!, r.temporaryPassword);
+    const student = await as(t, m.userId!);
     const s = await student.query(api.users.session, {});
     expect(s.status === "signedIn" && s.viewer.loginId === r.loginId && s.viewer.role === "student").toBe(true);
-    // The temporary password no longer works; the owner's does.
-    expect(await signInResult(t, r.loginId, r.temporaryPassword)).toMatch(/InvalidSecret/);
-    expect(await signInResult(t, r.loginId, OWN_PASSWORD)).toBe("OK");
+    expect((await student.query(api.attendance.studentHistory, { studentId: A.studentB })).studentId).toBe(A.studentB);
+    expect(await errorCode(student.action(api.account.changePassword, { currentPassword: r.temporaryPassword, newPassword: OWN_PASSWORD }))).toBe("FORBIDDEN");
+    expect(await signInResult(t, r.loginId, r.temporaryPassword)).toBe("OK");
   });
 
   test("duplicate Login ID and a second account for the same person are rejected", async () => {

@@ -33,7 +33,7 @@ function seedRows(): CheckInRow[] {
     teacherId: id<"teachers">(`t${n}`), name, employeeId: `TCH-0000${n}`,
     checkIn: c && {
       checkInId: id<"staffCheckIns">(`c${n}`), status: "ok", flags: [], checkedInAt: at(7, 40 + n), receivedAt: at(7, 40 + n),
-      distanceM: 30 + n * 7, accuracyM: 12, latitude: SCHOOL.latitude, longitude: SCHOOL.longitude,
+      distanceM: 30 + n * 7, accuracyM: 12, deviceTimeZone: null, latitude: SCHOOL.latitude, longitude: SCHOOL.longitude,
       hasSelfie: true, selfieDeleted: false, reviewedAt: null, reviewNote: null, ...c,
     },
   });
@@ -123,7 +123,7 @@ export async function checkIn(args: { location: LocationReading | null; selfie: 
     rows: st.rows.map((r, i) => i !== 5 ? r : {
       ...r, checkIn: {
         checkInId, status, flags, checkedInAt: now, receivedAt: now, distanceM: distance,
-        accuracyM: args.location?.accuracyM ?? null, latitude: args.location?.latitude ?? null, longitude: args.location?.longitude ?? null,
+        accuracyM: args.location?.accuracyM ?? null, deviceTimeZone: null, latitude: args.location?.latitude ?? null, longitude: args.location?.longitude ?? null,
         hasSelfie: !!args.selfie, selfieDeleted: false, reviewedAt: null, reviewNote: null,
       },
     }),

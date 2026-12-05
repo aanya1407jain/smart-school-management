@@ -46,11 +46,21 @@ const toJpeg = (c: HTMLCanvasElement, q: number) =>
 
 // ------------------------------------------------------------ offline queue
 
+/** The phone's time zone when "Check in" is pressed (the server flags one that is not the school's). */
+export type DeviceRegion = { timeZone?: string; utcOffsetMin: number };
+export function deviceRegion(at = new Date()): DeviceRegion {
+  let timeZone: string | undefined;
+  try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { /* very old browser */ }
+  return { ...(timeZone ? { timeZone } : {}), utcOffsetMin: -at.getTimezoneOffset() };
+}
+
 /** A check-in captured while offline, waiting to be sent (one per device). */
 export type QueuedCheckIn = {
   location: LocationReading | null;
   capturedAt: number;
   selfieDataUrl: string | null;
+  /** Missing on check-ins queued by an older version of the app. */
+  device?: DeviceRegion;
 };
 const KEY = "atrium.checkin.queue.v1";
 

@@ -57,6 +57,7 @@ export const vCheckInFlag = v.union(
   v.literal("suspicious_accuracy"), // implausibly exact (typical of location-faking tools)
   v.literal("impossible_jump"),    // too far from this teacher's previous reading for the time between
   v.literal("clock_mismatch"),     // device clock far from the server clock
+  v.literal("region_mismatch"),    // phone set to another time zone than the school (VPN / location-changing app?)
   v.literal("synced_late"),        // captured offline and sent later
   v.literal("no_selfie"),          // selfie required but missing
   v.literal("school_location_unset"), // the school has not saved its location yet

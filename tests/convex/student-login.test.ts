@@ -96,7 +96,7 @@ describe("migration of existing student accounts (studentLoginMigration)", () =>
     expect(run).toMatchObject({ toConvert: 1, converted: 1, failed: [] });
     const { m, user, account } = await memberOf(t, legacy.membershipId);
     expect([m.loginId, user?.loginId, account?.providerAccountId]).toEqual(["ALPHABALA", "ALPHABALA", "ALPHABALA"]);
-    expect(user).toMatchObject({ requiresPasswordChange: true });
+    expect(user?.requiresPasswordChange).toBeUndefined(); // students keep the issued password
     expect(user?.defaultPassword).toBeUndefined();
     // Old password gone; the temporary one (returned once to the operator) works; no shared default.
     expect(run.credentials).toEqual([{ name: expect.any(String), loginId: "ALPHABALA", temporaryPassword: expect.stringMatching(/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/) }]);

@@ -8,6 +8,12 @@
  * function refuses with PASSWORD_CHANGE_REQUIRED (core/actor.ts requireActor)
  * and the UI sends them to /set-password.
  *
+ * WHO may change their own password (Dec 2026 rule): school administrators and
+ * platform operators. Teachers and students keep the password the school
+ * issues and cannot change it (refused here, FORBIDDEN); a School Admin resets
+ * it with the OTP-verified reset. Exception: a student still on the former
+ * shared default (a public password) may replace it.
+ *
  * `changePassword` is an ACTION, not a mutation: Convex Auth verifies and
  * hashes passwords (salted Scrypt) only from actions (retrieveAccount /
  * modifyAccountCredentials). It requires:
@@ -27,10 +33,13 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { action, internalMutation, internalQuery } from "./_generated/server";
 import { activeMembershipsOf, requireAuthenticatedUser } from "./core/actor";
-import { AppError, invalid, unauthenticated } from "./core/errors";
+import { AppError, forbidden, invalid, unauthenticated } from "./core/errors";
 import { MAX_PASSWORD_LENGTH, validateOwnPassword } from "./auth";
-import { PASSWORD_PROVIDER, passwordIssuedFields } from "./model/accounts";
+import { ownsPassword, PASSWORD_PROVIDER, passwordIssuedFields } from "./model/accounts";
+import { isPlatformLoginId } from "./model/platform";
 import { writeAudit } from "./model/audit";
+
+export const PASSWORD_SET_BY_SCHOOL = "Your password is set by your school and cannot be changed here. If you forget it, ask your School Admin to reset it.";
 
 /** The signed-in person changing their own password (runs with the caller's identity). */
 export const selfForPasswordChange = internalQuery({
@@ -40,6 +49,10 @@ export const selfForPasswordChange = internalQuery({
     const sessionId = await getAuthSessionId(ctx);
     if (!sessionId) throw unauthenticated();
     if (!user.loginId) throw invalid("This account has no Login ID. Contact the school office.");
+    if (!isPlatformLoginId(user.loginId) && user.defaultPassword !== true) {
+      const roles = (await activeMembershipsOf(ctx, user._id)).map((x) => x.membership.role);
+      if (!roles.some(ownsPassword)) throw forbidden(PASSWORD_SET_BY_SCHOOL);
+    }
     return { userId: user._id, sessionId, loginId: user.loginId };
   },
 });

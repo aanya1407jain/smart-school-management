@@ -48,6 +48,7 @@ export const FLAG_LABEL: Record<CheckInFlag, string> = {
   suspicious_accuracy: "Location looks simulated",
   impossible_jump: "Moved impossibly fast since last check-in",
   clock_mismatch: "Phone clock is wrong",
+  region_mismatch: "Phone set to another region (VPN?)",
   synced_late: "Sent later (was offline)",
   no_selfie: "No selfie",
   school_location_unset: "School location not set",

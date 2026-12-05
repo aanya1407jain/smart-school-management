@@ -12,6 +12,11 @@
  *     "admin": { "displayName": "Principal" }
  *   }'
  *
+ * Self-hosted builds: when the deployment has LICENCE_PUBLIC_KEY set (every
+ * self-hosted school server), the school starts on the "self_hosted" plan and is
+ * read-only until its licence is installed (Settings → Licence, or
+ * licence:installFromCli). Pass `"selfHosted": false` / `true` to override.
+ *
  * Optional `"modules": ["students", "academics", ...]` writes the school's
  * module entitlements in the same transaction (convex/core/modules.ts); without
  * it the school is unconfigured and keeps every original module. They can be
@@ -77,15 +82,20 @@ async function onlySchoolId(ctx: MutationCtx): Promise<Id<"schools">> {
 
 const vModulesInput = v.optional(v.array(vModuleKey));
 
+/** A self-hosted school server is one with a licence public key configured. */
+export const isSelfHostedDeployment = () => !!process.env.LICENCE_PUBLIC_KEY?.trim();
+
 export const createSchoolAndAdmin = internalMutation({
-  args: { school: vSchoolInput, academicYear: v.object({ name: v.string(), startDate: v.string(), endDate: v.string() }), settings: vSettingsInput, admin: vAdminInput, modules: vModulesInput },
-  handler: async (ctx, { school, academicYear, settings, admin, modules }) => {
+  args: { school: vSchoolInput, academicYear: v.object({ name: v.string(), startDate: v.string(), endDate: v.string() }), settings: vSettingsInput, admin: vAdminInput, modules: vModulesInput, selfHosted: v.optional(v.boolean()) },
+  handler: async (ctx, { school, academicYear, settings, admin, modules, selfHosted }) => {
     if (await ctx.db.query("schools").first()) {
       throw conflict("This deployment already has a school. Setup can only run once per deployment (centralized deployments create schools from the platform console).");
     }
     const { schoolId, membershipId, loginId } = await createSchoolWithAdmin(ctx, {
       school, academicYear, admin, modules, updatedBy: "setup:initSchool",
       settings: settings ?? undefined,
+      // Read-only until a licence is installed (convex/licence.ts).
+      ...((selfHosted ?? isSelfHostedDeployment()) ? { extras: { plan: "self_hosted" as const } } : {}),
     });
     const reserved = { membershipId, loginId };
     return { schoolId, ...reserved };
@@ -93,7 +103,7 @@ export const createSchoolAndAdmin = internalMutation({
 });
 
 export const initSchool = internalAction({
-  args: { school: vSchoolInput, academicYear: v.object({ name: v.string(), startDate: v.string(), endDate: v.string() }), settings: vSettingsInput, admin: vAdminInput, modules: vModulesInput },
+  args: { school: vSchoolInput, academicYear: v.object({ name: v.string(), startDate: v.string(), endDate: v.string() }), settings: vSettingsInput, admin: vAdminInput, modules: vModulesInput, selfHosted: v.optional(v.boolean()) },
   handler: async (ctx, args): Promise<{ schoolId: Id<"schools">; adminLoginId: string; temporaryPassword: string }> => {
     const { schoolId, loginId }: { schoolId: Id<"schools">; loginId: string } = await ctx.runMutation(internal.setup.createSchoolAndAdmin, args);
     const temporaryPassword = generateSecurePassword();

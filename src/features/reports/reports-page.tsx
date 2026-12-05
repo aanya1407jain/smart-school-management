@@ -5,79 +5,52 @@
  * and follows the school's module entitlements and the member's permissions
  * (the server checks both again).
  *
- * Includes the school-isolated 6-module Data Exports tab with audit logging.
+ * Data exports: Core sheets (students, teachers, Login IDs) are listed here;
+ * attendance, fees and marks cards come from their modules (`dataExports`
+ * slot), so they only appear when the school has the module. Files are .xlsx.
  */
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
-import {
-  BookOpenCheck,
-  CalendarCheck2,
-  Download,
-  FileSpreadsheet,
-  GraduationCap,
-  IndianRupee,
-  KeyRound,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { Download, FileSpreadsheet, GraduationCap, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { useSession } from "@/features/auth/session-provider";
 import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Tabs, TabsContent, TabsList, useToast } from "@/components/ui";
 import { contributionsTo } from "@/lib/contributions";
 import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import { errorMessage } from "@/lib/convex/errors";
-import { downloadCsv } from "@/features/imports/spreadsheet";
+import { downloadXlsx } from "@/lib/utils/xlsx";
+import type { DataExportItem } from "@/lib/contributions/types";
 
-type ExportType = "students" | "teachers" | "login_ids" | "attendance" | "fees" | "marks";
+function useCoreExport(type: "students" | "teachers" | "login_ids") {
+  const run = useSchoolMutation(api.reports.exportSchoolData);
+  return () => run({ exportType: type });
+}
 
-const EXPORT_MODULES: {
-  type: ExportType;
-  title: string;
-  description: string;
-  icon: typeof Users;
-  visible: (can: (perm: string) => boolean) => boolean;
-}[] = [
+/** Core sheets; module sheets come from the `dataExports` contribution slot. */
+const CORE_EXPORTS: DataExportItem[] = [
   {
     type: "students",
     title: "Students Roster",
     description: "Scholar numbers, admission numbers, classes, roll numbers, and contact details.",
-    icon: GraduationCap,
+    Icon: GraduationCap,
     visible: (can) => can("reports:read"),
+    useRun: () => useCoreExport("students"),
   },
   {
     type: "teachers",
     title: "Teachers Directory",
     description: "Employee IDs, designations, qualifications, contact numbers, and active status.",
-    icon: Users,
+    Icon: Users,
     visible: (can) => can("reports:read"),
+    useRun: () => useCoreExport("teachers"),
   },
   {
     type: "login_ids",
     title: "Login IDs & Account Status",
     description: "All school Login IDs, roles, and account states (active, pending, suspended). Passwords are never included.",
-    icon: KeyRound,
+    Icon: KeyRound,
     visible: (can) => can("users:manage"),
-  },
-  {
-    type: "attendance",
-    title: "Attendance Summary",
-    description: "Student-wise present, absent, late, and excused day counts for the current academic year.",
-    icon: CalendarCheck2,
-    visible: (can) => can("reports:read"),
-  },
-  {
-    type: "fees",
-    title: "Fee Ledger",
-    description: "Student-wise billed amounts, completed payments, and pending fee balances in INR.",
-    icon: IndianRupee,
-    visible: (can) => can("reports:finance") || can("fees:manage"),
-  },
-  {
-    type: "marks",
-    title: "Examination Marks",
-    description: "Subject-wise marks obtained, maximum marks, and attendance status across exams.",
-    icon: BookOpenCheck,
-    visible: (can) => can("reports:read"),
+    useRun: () => useCoreExport("login_ids"),
   },
 ];
 
@@ -90,7 +63,7 @@ export function ReportsPage() {
     .flatMap((c) => c.tabs)
     .filter((t) => t.visible(can));
 
-  const visibleExports = EXPORT_MODULES.filter((m) => m.visible(can as (perm: string) => boolean));
+  const visibleExports = [...CORE_EXPORTS, ...contributionsTo("dataExports", hasModule).flatMap((c) => c.items)].filter((m) => m.visible(can));
   const hasExportsTab = dataSource === "live" && visibleExports.length > 0;
 
   const tabs = [
@@ -141,30 +114,9 @@ export function ReportsPage() {
   );
 }
 
-function SchoolDataExportsPanel({ exportsList }: { exportsList: typeof EXPORT_MODULES }) {
-  const { toast } = useToast();
-  const exportMutation = useSchoolMutation(api.reports.exportSchoolData);
+function SchoolDataExportsPanel({ exportsList }: { exportsList: DataExportItem[] }) {
   const recentExports = useSchoolQuery(api.reports.listRecentExports, {});
-  const [busyType, setBusyType] = useState<ExportType | null>(null);
-
-  const handleDownload = async (type: ExportType, title: string) => {
-    setBusyType(type);
-    try {
-      const res = await exportMutation({ exportType: type });
-      downloadCsv(res.filename, [res.headers, ...res.rows]);
-      toast({
-        title: `${title} downloaded`,
-        description: `${res.rows.length} row(s) exported and recorded in the audit log.`,
-      });
-    } catch (e) {
-      toast({
-        title: "Export failed",
-        description: errorMessage(e, "Could not generate the Excel sheet. Please try again."),
-      });
-    } finally {
-      setBusyType(null);
-    }
-  };
+  const [busyType, setBusyType] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
@@ -176,35 +128,9 @@ function SchoolDataExportsPanel({ exportsList }: { exportsList: typeof EXPORT_MO
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {exportsList.map((item) => {
-          const Icon = item.icon;
-          const isBusy = busyType === item.type;
-          return (
-            <Card key={item.type} className="flex flex-col justify-between p-5">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-soft text-lagoon">
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                  <h3 className="font-semibold text-sapphire">{item.title}</h3>
-                </div>
-                <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">{item.description}</p>
-              </div>
-              <div className="mt-5 border-t border-line/60 pt-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  loading={isBusy}
-                  disabled={busyType !== null && !isBusy}
-                  onClick={() => void handleDownload(item.type, item.title)}
-                >
-                  <Download className="h-4 w-4" /> Download Excel
-                </Button>
-              </div>
-            </Card>
-          );
-        })}
+        {exportsList.map((item) => (
+          <ExportCard key={item.type} item={item} busyType={busyType} setBusyType={setBusyType} />
+        ))}
       </div>
 
       <Card>
@@ -251,5 +177,57 @@ function SchoolDataExportsPanel({ exportsList }: { exportsList: typeof EXPORT_MO
         )}
       </Card>
     </div>
+  );
+}
+
+function ExportCard({ item, busyType, setBusyType }: { item: DataExportItem; busyType: string | null; setBusyType: (t: string | null) => void }) {
+  const { toast } = useToast();
+  const run = item.useRun();
+  const Icon = item.Icon;
+  const isBusy = busyType === item.type;
+
+  const handleDownload = async () => {
+    setBusyType(item.type);
+    try {
+      const res = await run();
+      downloadXlsx(res.filename, [res.headers, ...res.rows], res.sheet);
+      toast({
+        title: `${item.title} downloaded`,
+        description: `${res.rows.length} row(s) exported and recorded in the audit log.`,
+      });
+    } catch (e) {
+      toast({
+        title: "Export failed",
+        description: errorMessage(e, "Could not generate the Excel sheet. Please try again."),
+      });
+    } finally {
+      setBusyType(null);
+    }
+  };
+
+  return (
+    <Card className="flex flex-col justify-between p-5">
+      <div>
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-soft text-lagoon">
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+          <h3 className="font-semibold text-sapphire">{item.title}</h3>
+        </div>
+        <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">{item.description}</p>
+      </div>
+      <div className="mt-5 border-t border-line/60 pt-3">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          loading={isBusy}
+          disabled={busyType !== null && !isBusy}
+          onClick={() => void handleDownload()}
+        >
+          <Download className="h-4 w-4" /> Download Excel
+        </Button>
+      </div>
+    </Card>
   );
 }

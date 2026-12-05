@@ -1,6 +1,7 @@
 /**
  * Security hotfixes from SECURITY_AUDIT.md:
- *  - SEC-01 forced password change + convex/account.ts changePassword
+ *  - SEC-01 forced password change + convex/account.ts changePassword (administrators;
+ *    teachers and students keep the password the school issues — Dec 2026 rule)
  *  - SEC-05 post-sign-in redirect sanitizer (safeInternalPath)
  *  - SEC-04 TC QR generated locally (no third-party request)
  *  - SEC-03 security headers in next.config.ts
@@ -21,11 +22,14 @@ beforeAll(() => enableSignIn());
 
 const ROOT = join(__dirname, "../..");
 
-async function setup() {
+/** An issued account: an administrator ("staff", who must replace it) by default, or a student (who keeps it). */
+async function setup(kind: "staff" | "student" = "staff") {
   const t = makeTest();
   const A = await createSchool(t, "alpha");
   const admin = await as(t, A.users.admin);
-  const acc = await admin.action(api.accounts.create, { person: { kind: "student", studentId: A.studentB } });
+  const acc = await admin.action(api.accounts.create, {
+    person: kind === "student" ? { kind: "student", studentId: A.studentB } : { kind: "staff", displayName: "Office Admin", accountantOnly: false },
+  });
   const userId = await t.run(async (ctx) => (await ctx.db.get(acc.membershipId))!.userId!);
   return { t, A, admin, acc, userId };
 }
@@ -35,8 +39,30 @@ const appError = async (p: Promise<unknown>) => {
 };
 
 describe("SEC-01: no shared default; temporary passwords must be changed", () => {
+  test("teachers and students keep the issued password: signed in at once, and they cannot change it", async () => {
+    const { t, A, admin, acc, userId } = await setup("student");
+    expect((await userRow(t, userId))?.requiresPasswordChange).toBeUndefined();
+    const me = await as(t, userId);
+    expect((await me.query(api.users.session, {})).status).toBe("signedIn");
+    expect(await errorCode(me.action(api.account.changePassword, { currentPassword: acc.temporaryPassword, newPassword: OWN_PASSWORD }))).toBe("FORBIDDEN");
+    expect(await signInResult(t, acc.loginId, acc.temporaryPassword)).toBe("OK");
+
+    const tId = await t.run((ctx) => ctx.db.insert("teachers", { schoolId: A.schoolId, employeeId: "E-9", firstName: "Ravi", lastName: "K", specializationSubjectIds: [], status: "active" }));
+    const tch = await admin.action(api.accounts.create, { person: { kind: "teacher", teacherId: tId } });
+    const tUser = await t.run(async (ctx) => (await ctx.db.get(tch.membershipId))!.userId!);
+    const teacher = await as(t, tUser);
+    expect((await teacher.query(api.users.session, {})).status).toBe("signedIn");
+    expect(await errorCode(teacher.action(api.account.changePassword, { currentPassword: tch.temporaryPassword, newPassword: OWN_PASSWORD }))).toBe("FORBIDDEN");
+  });
+
+  test("an older teacher/student still flagged from the previous rule is not locked out", async () => {
+    const { t, userId } = await setup("student");
+    await t.run((ctx) => ctx.db.patch(userId, { requiresPasswordChange: true }));
+    expect((await (await as(t, userId)).query(api.users.session, {})).status).toBe("signedIn");
+  });
+
   test("every issued password is random and different; the old shared default never signs in", async () => {
-    const { t, A, admin, acc } = await setup();
+    const { t, A, admin, acc } = await setup("student");
     const tId = await t.run((ctx) => ctx.db.insert("teachers", { schoolId: A.schoolId, employeeId: "E-1", firstName: "Nina", lastName: "Rao", specializationSubjectIds: [], status: "active" }));
     const tch = await admin.action(api.accounts.create, { person: { kind: "teacher", teacherId: tId } });
     expect(acc.temporaryPassword).not.toBe(tch.temporaryPassword);
@@ -59,13 +85,13 @@ describe("SEC-01: no shared default; temporary passwords must be changed", () =>
     ]) expect(await errorCode(call())).toBe("PASSWORD_CHANGE_REQUIRED");
   });
 
-  test("an account still on the former shared default (defaultPassword) is gated the same way", async () => {
-    const { t, A, userId, acc } = await setup();
+  test("a student still on the former shared default (defaultPassword, public) is gated and may replace it", async () => {
+    const { t, A, userId, acc } = await setup("student");
     await t.run((ctx) => ctx.db.patch(userId, { requiresPasswordChange: undefined, defaultPassword: true }));
     const me = await as(t, userId);
     expect((await me.query(api.users.session, {})).status).toBe("passwordChangeRequired");
     expect(await errorCode(me.query(api.attendance.studentHistory, { studentId: A.studentB }))).toBe("PASSWORD_CHANGE_REQUIRED");
-    await changeOwnPassword(t, userId, acc.temporaryPassword);
+    await me.action(api.account.changePassword, { currentPassword: acc.temporaryPassword, newPassword: OWN_PASSWORD });
     const after = await userRow(t, userId);
     expect(after?.requiresPasswordChange).toBeUndefined();
     expect(after?.defaultPassword).toBeUndefined();

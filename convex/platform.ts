@@ -30,7 +30,7 @@ import { generateSecurePassword, provisionAccount } from "./model/accounts";
 import { writeAudit } from "./model/audit";
 import { enabledList, moduleStateOf, applyModuleSelection } from "./model/modules";
 import { isPlatformLoginId, operatorOf, PLATFORM_LOGIN_PREFIX, requireOperator, writePlatformAudit, type Operator } from "./model/platform";
-import { DAY_MS, lifecycleOf, TRIAL_DEFAULT_DAYS, type LifecycleStatus } from "./model/schoolLifecycle";
+import { DAY_MS, deletionDueAt, lifecycleOf, TRIAL_DEFAULT_DAYS, type LifecycleStatus } from "./model/schoolLifecycle";
 import { canonicalSchoolCode, isReservedSchoolCode, localLoginId, PLATFORM_LOGIN_CODE, SCHOOL_CODE_RULES_TEXT } from "./model/schoolLogin";
 import { createSchoolWithAdmin, currentAcademicYear } from "./model/schoolSetup";
 import { EXPORT_TABLES } from "./model/schoolTables";
@@ -98,6 +98,8 @@ async function schoolRow(ctx: QueryCtx, s: Doc<"schools">, now: number) {
     teachers: purged ? 0 : await countUpTo(ctx, s._id, "teachers"),
     createdAt: s.createdAt ?? s._creationTime,
     deleted: s.deletion ? (purged ? ("purged" as const) : ("purging" as const)) : null,
+    /** Suspended long enough that its data should now be exported and deleted (null = not yet / not suspended). */
+    deletionDueAt: s.deletion ? null : deletionDueAt(s, now),
   };
 }
 
@@ -289,9 +291,10 @@ export const suspend = platformMutation({
   args: { schoolId: v.id("schools"), ...reasonArg },
   handler: async (ctx, { schoolId, reason }) => {
     const s = await liveSchool(ctx, schoolId);
-    await ctx.db.patch(schoolId, { status: "suspended" });
+    const now = Date.now();
+    await ctx.db.patch(schoolId, { status: "suspended", suspendedAt: now });
     await logBoth(ctx, ctx.operator, s, "suspended", "access suspended", { reason: cleanReason(reason) ?? null });
-    return lifecycleOf({ ...s, status: "suspended" }, Date.now());
+    return lifecycleOf({ ...s, status: "suspended", suspendedAt: now }, now);
   },
 });
 
@@ -300,9 +303,9 @@ export const reactivate = platformMutation({
   args: { schoolId: v.id("schools") },
   handler: async (ctx, { schoolId }) => {
     const s = await liveSchool(ctx, schoolId);
-    await ctx.db.patch(schoolId, { status: "active", readOnlySince: undefined });
+    await ctx.db.patch(schoolId, { status: "active", readOnlySince: undefined, suspendedAt: undefined });
     await logBoth(ctx, ctx.operator, s, "reactivated", "access reactivated");
-    return lifecycleOf({ ...s, status: "active", readOnlySince: undefined }, Date.now());
+    return lifecycleOf({ ...s, status: "active", readOnlySince: undefined, suspendedAt: undefined }, Date.now());
   },
 });
 

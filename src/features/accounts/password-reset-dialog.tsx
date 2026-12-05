@@ -13,7 +13,7 @@ import { Check, Copy, Download, Eye, EyeOff, MailCheck, ShieldAlert, Wand2 } fro
 import { Button, FormField, Input, Modal, useToast } from "@/components/ui";
 import { useSchoolAction } from "@/lib/convex/membership";
 import { errorMessage, getAppError } from "@/lib/convex/errors";
-import { downloadCsv } from "@/features/imports/spreadsheet";
+import { downloadXlsx } from "@/lib/utils/xlsx";
 import { cn } from "@/lib/utils/cn";
 
 export type ResetTarget = { membershipId: Id<"schoolMemberships">; name: string; loginId: string | null };
@@ -115,10 +115,10 @@ function ResetFlow({ target, onCloseAction }: { target: ResetTarget; onCloseActi
   };
 
   const downloadSheet = (loginId: string) => {
-    downloadCsv(`password-reset-${loginId}-${new Date().toISOString().slice(0, 10)}`, [
+    downloadXlsx(`password-reset-${loginId}-${new Date().toISOString().slice(0, 10)}`, [
       ["Name", "Login ID", "New Password"],
       [target.name, loginId, password],
-    ]);
+    ], "Password reset");
   };
 
   const close = () => { setPassword(""); setCode(""); onCloseAction(); };

@@ -90,6 +90,21 @@ function SetPasswordForm() {
   const who = passwordChange?.displayName ?? viewer?.displayName ?? null;
   const schoolName = passwordChange?.schoolName ?? viewer?.school.name ?? null;
 
+  // Teachers and students keep the password the school issues (the server refuses a change).
+  if (!forced && viewer && viewer.role !== "admin") {
+    return (
+      <main className="ambient grid min-h-screen place-items-center bg-bg px-4 py-10">
+        <div className="glass w-full max-w-[460px] rounded-2xl px-6 pb-7 pt-8 text-center sm:px-9" data-testid="password-set-by-school">
+          <LogoMark size={48} className="mx-auto" />
+          {schoolName && <p className="mt-4 font-display text-[14px] font-semibold uppercase tracking-[0.22em] text-sapphire">{schoolName}</p>}
+          <h1 className="mt-3 text-[22px] font-semibold text-sapphire">Your password is managed by your school</h1>
+          <p className="mt-2 text-sm text-ink-muted">Keep using the password your school gave you. If you forget it, ask your School Admin to reset it.</p>
+          <button type="button" onClick={() => user && router.replace(landingRouteFor(user))} className="mt-6 text-sm font-medium text-lagoon hover:text-sapphire">Back</button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="ambient grid min-h-screen place-items-center bg-bg px-4 py-10">
       <div className="w-full max-w-[460px]">

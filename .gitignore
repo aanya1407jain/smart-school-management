@@ -5,3 +5,7 @@ out
 next-env.d.ts
 .env*.local
 .vercel
+
+# Licence signing private key (keep in a password vault, never commit)
+*.licence-key
+licence-private-key*

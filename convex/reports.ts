@@ -2,33 +2,26 @@
  * Admin dashboard & school-isolated exports (Core).
  *
  *  - adminDashboard     `reports:read` and/or `reports:finance` / `fees:manage`
- *  - exportSchoolData   school-scoped 6-module export with permission checks & audit logging
+ *  - exportSchoolData   Core data exports (students, teachers, Login IDs); module sheets live
+ *                       with their modules — see convex/model/exportSheets.ts
  *  - listRecentExports  latest export audit entries for the school
  */
 import { v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
-import { schoolMutation, schoolQuery } from "./core/functions";
+import { schoolQuery, schoolReadMutation } from "./core/functions";
 import { enabledList, moduleStateOf } from "./model/modules";
 import type { ModuleKey } from "./core/modules";
-import { getCurrentAcademicYearId, hasPermission, requireAnyPermission, requirePermission } from "./core/authorization";
+import { hasPermission, requireAnyPermission, requirePermission } from "./core/authorization";
 import { isSchoolDay, todayIn } from "./model/calendar";
 import { audienceLabel } from "./notices";
 import { maybeProvider } from "./core/registry";
 import type { Actor } from "./core/actor";
 import { fullName, teacherDisplayName } from "./model/academics";
 import { accountState } from "./accounts";
-import { writeAudit } from "./model/audit";
+import { exportContext, recordExport, type ExportSheet } from "./model/exportSheets";
 
 type Ctx = QueryCtx & { actor: Actor };
 
-const vExportType = v.union(
-  v.literal("students"),
-  v.literal("teachers"),
-  v.literal("login_ids"),
-  v.literal("attendance"),
-  v.literal("fees"),
-  v.literal("marks"),
-);
 
 // ================================================================ admin dashboard
 export const adminDashboard = schoolQuery({
@@ -100,245 +93,53 @@ export const adminDashboard = schoolQuery({
   },
 });
 
-// ================================================================ school-isolated exports
-const EXPORT_LABELS = {
-  students: "Students",
-  teachers: "Teachers",
-  login_ids: "Login IDs & Account Status",
-  attendance: "Attendance",
-  fees: "Fees",
-  marks: "Marks",
-} as const;
+// ================================================================ data exports (Core sheets)
+// Students, teachers and Login IDs are Core / base-module data. Attendance, fees and marks are
+// exported by their own modules (attendanceReports.ts, feeReports.ts, examReports.ts), so a school
+// without a module cannot export its data. Shared rules: convex/model/exportSheets.ts.
 
-export const exportSchoolData = schoolMutation({
-  args: { exportType: vExportType },
-  handler: async (ctx, { exportType }): Promise<{ filename: string; headers: string[]; rows: string[][] }> => {
+/** Download a Core sheet. Allowed while the school is read-only; every download is audited. */
+export const exportSchoolData = schoolReadMutation({
+  args: { exportType: v.union(v.literal("students"), v.literal("teachers"), v.literal("login_ids")) },
+  handler: async (ctx, { exportType }): Promise<ExportSheet> => {
     const { actor } = ctx;
-    if (exportType === "login_ids") {
-      requirePermission(actor, "users:manage");
-    } else if (exportType === "fees") {
-      requireAnyPermission(actor, ["reports:finance", "fees:manage"]);
-    } else {
-      requirePermission(actor, "reports:read");
-    }
-
-    const school = (await ctx.db.get(actor.schoolId))!;
-    const yearId = await getCurrentAcademicYearId(ctx, actor.schoolId);
-    const sections = await ctx.db
-      .query("sections")
-      .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-      .collect();
-    const sectionNameById = new Map(sections.map((s) => [s._id, s.displayName]));
-
-    let headers: string[] = [];
-    const rows: string[][] = [];
+    if (exportType === "login_ids") requirePermission(actor, "users:manage");
+    else requirePermission(actor, "reports:read");
+    const { school, sectionName, enrollmentOf } = await exportContext(ctx, actor.schoolId);
 
     if (exportType === "students") {
-      headers = ["Scholar No", "Admission No", "Full Name", "Class & Section", "Roll No", "Gender", "Status", "Phone", "Email"];
-      const students = await ctx.db
-        .query("students")
-        .withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId))
-        .collect();
-      const enrollments = await ctx.db
-        .query("enrollments")
-        .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-        .collect();
-      const enrByStudent = new Map(enrollments.filter((e) => e.status === "active").map((e) => [e.studentId, e]));
-
-      for (const s of students) {
-        const enr = enrByStudent.get(s._id);
-        rows.push([
-          s.scholarNo ?? "",
-          s.admissionNo,
-          fullName(s),
-          enr ? (sectionNameById.get(enr.sectionId) ?? "") : "Not enrolled",
+      const headers = ["Scholar No", "Admission No", "Full Name", "Class & Section", "Roll No", "Gender", "Status", "Phone", "Email"];
+      const students = await ctx.db.query("students").withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId)).collect();
+      const rows = students.map((s) => {
+        const enr = enrollmentOf.get(s._id);
+        return [
+          s.scholarNo ?? "", s.admissionNo, fullName(s),
+          enr ? (sectionName.get(enr.sectionId) ?? "") : "Not enrolled",
           enr?.rollNo !== undefined ? String(enr.rollNo) : "",
-          s.gender ?? "",
-          s.status,
-          s.phone ?? "",
-          s.email ?? "",
-        ]);
-      }
-    } else if (exportType === "teachers") {
-      headers = ["Employee ID", "Name", "Designation", "Qualification", "Email", "Phone", "Joining Date", "Status"];
-      const teachers = await ctx.db
-        .query("teachers")
-        .withIndex("by_school_status", (q) => q.eq("schoolId", actor.schoolId))
-        .collect();
-      for (const t of teachers) {
-        rows.push([
-          t.employeeId,
-          teacherDisplayName(t),
-          t.designation ?? "",
-          t.qualification ?? "",
-          t.email ?? "",
-          t.phone ?? "",
-          t.joiningDate ?? "",
-          t.status,
-        ]);
-      }
-    } else if (exportType === "login_ids") {
-      // Never includes passwords or hashes.
-      headers = ["Display Name", "Role", "Login ID", "Account Status", "Contact Email"];
-      for (const role of ["admin", "teacher", "student"] as const) {
-        const members = await ctx.db
-          .query("schoolMemberships")
-          .withIndex("by_school_role", (q) => q.eq("schoolId", actor.schoolId).eq("role", role))
-          .collect();
-        for (const m of members) {
-          if (m.guardianId) continue;
-          rows.push([m.displayName, m.role, m.loginId ?? "", accountState(m), m.email ?? ""]);
-        }
-      }
-    } else if (exportType === "attendance") {
-      headers = ["Student Name", "Scholar No", "Class & Section", "Present", "Absent", "Late", "Excused", "Total Marked"];
-      const students = await ctx.db
-        .query("students")
-        .withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId).eq("status", "active"))
-        .collect();
-      const enrollments = await ctx.db
-        .query("enrollments")
-        .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-        .collect();
-      const enrByStudent = new Map(enrollments.filter((e) => e.status === "active").map((e) => [e.studentId, e]));
-
-      for (const s of students) {
-        const recs = await ctx.db
-          .query("attendanceRecords")
-          .withIndex("by_student_date", (q) => q.eq("studentId", s._id))
-          .collect();
-        const schoolRecs = recs.filter((r) => r.schoolId === actor.schoolId);
-        let present = 0, absent = 0, late = 0, excused = 0;
-        for (const r of schoolRecs) {
-          if (r.status === "present") present++;
-          else if (r.status === "absent") absent++;
-          else if (r.status === "late") late++;
-          else if (r.status === "excused") excused++;
-        }
-        const enr = enrByStudent.get(s._id);
-        rows.push([
-          fullName(s),
-          s.scholarNo ?? "",
-          enr ? (sectionNameById.get(enr.sectionId) ?? "") : "",
-          String(present),
-          String(absent),
-          String(late),
-          String(excused),
-          String(schoolRecs.length),
-        ]);
-      }
-    } else if (exportType === "fees") {
-      headers = ["Student Name", "Scholar No", "Class & Section", "Total Billed (INR)", "Total Paid (INR)", "Pending Balance (INR)"];
-      const students = await ctx.db
-        .query("students")
-        .withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId))
-        .collect();
-      const enrollments = await ctx.db
-        .query("enrollments")
-        .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-        .collect();
-      const enrByStudent = new Map(enrollments.filter((e) => e.status === "active").map((e) => [e.studentId, e]));
-      const fees = await ctx.db
-        .query("studentFees")
-        .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-        .collect();
-      const payments = await ctx.db
-        .query("feePayments")
-        .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-        .collect();
-
-      const billedMinorByStudent = new Map<string, number>();
-      for (const f of fees) {
-        if (f.status !== "active") continue;
-        billedMinorByStudent.set(f.studentId, (billedMinorByStudent.get(f.studentId) ?? 0) + f.amountMinor);
-      }
-      const paidMinorByStudent = new Map<string, number>();
-      for (const p of payments) {
-        if (p.status !== "completed") continue;
-        paidMinorByStudent.set(p.studentId, (paidMinorByStudent.get(p.studentId) ?? 0) + p.amountMinor);
-      }
-
-      for (const s of students) {
-        const billed = billedMinorByStudent.get(s._id) ?? 0;
-        const paid = paidMinorByStudent.get(s._id) ?? 0;
-        if (billed === 0 && paid === 0) continue;
-        const enr = enrByStudent.get(s._id);
-        rows.push([
-          fullName(s),
-          s.scholarNo ?? "",
-          enr ? (sectionNameById.get(enr.sectionId) ?? "") : "",
-          (billed / 100).toFixed(2),
-          (paid / 100).toFixed(2),
-          (Math.max(0, billed - paid) / 100).toFixed(2),
-        ]);
-      }
-    } else if (exportType === "marks") {
-      headers = ["Student Name", "Scholar No", "Class & Section", "Exam", "Subject", "Marks Obtained", "Max Marks", "Absent"];
-      const exams = await ctx.db
-        .query("exams")
-        .withIndex("by_school_year", (q) => q.eq("schoolId", actor.schoolId).eq("academicYearId", yearId))
-        .collect();
-      const subjects = await ctx.db
-        .query("subjects")
-        .withIndex("by_school_code", (q) => q.eq("schoolId", actor.schoolId))
-        .collect();
-      const subjectNameById = new Map(subjects.map((sub) => [sub._id, sub.name]));
-      const students = await ctx.db
-        .query("students")
-        .withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId))
-        .collect();
-      const studentById = new Map(students.map((st) => [st._id, st]));
-
-      for (const exam of exams) {
-        for (const classId of exam.classIds) {
-          const papers = await ctx.db
-            .query("examSubjects")
-            .withIndex("by_exam_class", (q) => q.eq("examId", exam._id).eq("classId", classId))
-            .collect();
-          for (const paper of papers) {
-            if (paper.schoolId !== actor.schoolId) continue;
-            for (const sec of sections) {
-              if (sec.classId !== classId) continue;
-              const markRows = await ctx.db
-                .query("marks")
-                .withIndex("by_paper_section", (q) => q.eq("examSubjectId", paper._id).eq("sectionId", sec._id))
-                .collect();
-              for (const m of markRows) {
-                const st = studentById.get(m.studentId);
-                if (!st) continue;
-                rows.push([
-                  fullName(st),
-                  st.scholarNo ?? "",
-                  sec.displayName,
-                  exam.name,
-                  subjectNameById.get(paper.subjectId) ?? "",
-                  m.marks !== undefined ? String(m.marks) : "",
-                  String(paper.maxMarks),
-                  m.isAbsent ? "Yes" : "No",
-                ]);
-              }
-            }
-          }
-        }
-      }
+          s.gender ?? "", s.status, s.phone ?? "", s.email ?? "",
+        ];
+      });
+      return await recordExport(ctx, actor, school, "students", headers, rows);
     }
 
-    const label = EXPORT_LABELS[exportType];
-    await writeAudit(ctx, {
-      schoolId: actor.schoolId,
-      actor,
-      action: "report.exported",
-      entity: { table: "schools", id: actor.schoolId },
-      summary: `Exported ${label} sheet (${rows.length} rows)`,
-      metadata: { exportType, label, rowCount: rows.length },
-    });
+    if (exportType === "teachers") {
+      const headers = ["Employee ID", "Name", "Designation", "Qualification", "Email", "Phone", "Joining Date", "Status"];
+      const teachers = await ctx.db.query("teachers").withIndex("by_school_status", (q) => q.eq("schoolId", actor.schoolId)).collect();
+      const rows = teachers.map((t) => [t.employeeId, teacherDisplayName(t), t.designation ?? "", t.qualification ?? "", t.email ?? "", t.phone ?? "", t.joiningDate ?? "", t.status]);
+      return await recordExport(ctx, actor, school, "teachers", headers, rows);
+    }
 
-    const dateTag = new Date().toISOString().slice(0, 10);
-    return {
-      filename: `${school.slug}-${exportType}-${dateTag}`,
-      headers,
-      rows,
-    };
+    // Login IDs: never includes passwords or hashes.
+    const headers = ["Display Name", "Role", "Login ID", "Account Status", "Contact Email"];
+    const rows: string[][] = [];
+    for (const role of ["admin", "teacher", "student"] as const) {
+      const members = await ctx.db.query("schoolMemberships").withIndex("by_school_role", (q) => q.eq("schoolId", actor.schoolId).eq("role", role)).collect();
+      for (const m of members) {
+        if (m.guardianId) continue;
+        rows.push([m.displayName, m.role, m.loginId ?? "", accountState(m), m.email ?? ""]);
+      }
+    }
+    return await recordExport(ctx, actor, school, "login_ids", headers, rows);
   },
 });
 

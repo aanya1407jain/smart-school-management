@@ -31,7 +31,7 @@ import { AppError, forbidden, invalid } from "./core/errors";
 import { assertNonEmpty } from "./core/validators";
 import { ACCOUNTANT_ACCESS, describeAccess, isAccountantGrants } from "./core/grants";
 import { fullName, teacherDisplayName } from "./model/academics";
-import { initialPasswordFor, PASSWORD_PROVIDER, passwordIssuedFields, provisionAccount, renameLoginId, reserveAccount, studentLoginId } from "./model/accounts";
+import { initialPasswordFor, ownsPassword, PASSWORD_PROVIDER, passwordIssuedFields, provisionAccount, renameLoginId, reserveAccount, studentLoginId } from "./model/accounts";
 import type { Role } from "./core/permissions";
 import { accountTarget, writeAudit } from "./model/audit";
 import { MAX_SECTION_ROSTER } from "./model/rollNumbers";
@@ -120,17 +120,30 @@ export async function credentialTarget(ctx: MutationCtx, actor: Actor, targetMem
  * Authorize issuing FIRST credentials for an account of the caller's school,
  * or ROTATING an account whose owner never set their own password (SEC-01):
  *  - a student still on the former shared default (that password is public), or
- *  - an account still on an issued temporary password (e.g. a bulk run whose
- *    passwords were never delivered) — the administrators issued it anyway.
+ *  - an administrator still on an issued temporary password, or
+ *  - a student whose bulk-run password was never delivered (teachers and
+ *    students keep issued passwords, so the bulk run's own record says this).
  * Neither needs the emailed code; any password the OWNER chose does.
  */
+/** True when a bulk run created this student's account and its password was never marked delivered. */
+async function undeliveredBulkPassword(ctx: QueryCtx, schoolId: Id<"schools">, m: Doc<"schoolMemberships">): Promise<boolean> {
+  if (m.role !== "student" || !m.studentId) return false;
+  const jobs = await ctx.db.query("bulkAccountJobs").withIndex("by_school_creator", (q) => q.eq("schoolId", schoolId)).collect();
+  for (const job of jobs) {
+    const items = await ctx.db.query("bulkAccountJobItems").withIndex("by_job_student", (q) => q.eq("jobId", job._id).eq("studentId", m.studentId!)).collect();
+    if (items.some((it) => it.membershipId === m._id && it.status === "created" && !it.delivered)) return true;
+  }
+  return false;
+}
+
 export const targetForCredentials = internalMutation({
   args: { callerMembershipId: v.optional(v.id("schoolMemberships")), targetMembershipId: v.id("schoolMemberships") },
   handler: async (ctx, { callerMembershipId, targetMembershipId }) => {
     const actor = await requireActor(ctx, callerMembershipId);
     requirePermission(actor, "users:manage");
     const { membership: _m, ...target } = await credentialTarget(ctx, actor, targetMembershipId);
-    const rotatable = (target.role === "student" && target.defaultPassword) || target.unclaimedTemporaryPassword;
+    const rotatable = (target.role === "student" && target.defaultPassword) || target.unclaimedTemporaryPassword
+      || (await undeliveredBulkPassword(ctx, actor.schoolId, _m));
     if (target.userId && !rotatable) {
       throw new AppError("CONFLICT", `${target.displayName} already has a password. Use “Reset password” — it is confirmed with a one-time code sent to your email.`);
     }
@@ -145,14 +158,15 @@ export const recordCredentialsIssued = internalMutation({
     requirePermission(actor, "users:manage");
     const target = await getInSchool({ ...ctx, actor }, "schoolMemberships", targetMembershipId, "Account");
     // New accounts get the flag from activatePendingAccount; a rotated account is patched here.
-    if (userId) await ctx.db.patch(userId, passwordIssuedFields({ requiresPasswordChange: true }));
+    const requiresPasswordChange = ownsPassword(target.role); // teachers and students keep an issued password
+    if (userId) await ctx.db.patch(userId, passwordIssuedFields({ requiresPasswordChange }));
     await writeAudit(ctx, {
       schoolId: actor.schoolId, actor, action: "account.credentials_issued",
       entity: { table: "schoolMemberships", id: target._id },
       summary: rotatedLegacyDefault
         ? `Replaced the former default password of ${target.loginId} (${target.displayName}) with a temporary password`
-        : `Issued a temporary password for ${target.loginId} (${target.displayName})`,
-      metadata: { ...accountTarget(target), rotatedLegacyDefault: rotatedLegacyDefault === true, requiresPasswordChange: true },
+        : `Issued a ${requiresPasswordChange ? "temporary " : ""}password for ${target.loginId} (${target.displayName})`,
+      metadata: { ...accountTarget(target), rotatedLegacyDefault: rotatedLegacyDefault === true, requiresPasswordChange },
     });
   },
 });

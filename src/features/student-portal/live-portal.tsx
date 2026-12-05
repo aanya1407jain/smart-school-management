@@ -124,7 +124,7 @@ export function LiveStudentProfile() {
   if (p === undefined) return <LoadingState variant="page" label="Loading your profile" />;
   return (
     <div className="mx-auto max-w-5xl space-y-5" data-testid="live-student-profile">
-      <PageHeader title="Profile" description="Your account and the school record the office keeps for you. Change your password in Settings → Security." />
+      <PageHeader title="Profile" description="Your account and the school record the office keeps for you. Your password is set by your school. If you forget it, ask your School Admin to reset it." />
       <div className="grid grid-cols-1 gap-5">
         <Card>
           <CardHeader title="Account" icon={<UserRound className="h-4 w-4" />} />

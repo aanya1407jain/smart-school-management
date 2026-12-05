@@ -62,10 +62,14 @@ export function AccountPage() {
 
         <div className="flex items-start gap-2.5 rounded-xl border border-line bg-white px-4 py-3 text-[13px] text-ink-muted">
           <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-lagoon" aria-hidden />
-          <span>
-            <Link href={SET_PASSWORD_ROUTE} className="font-medium text-lagoon hover:text-sapphire">Change your password</Link>
-            {" "}— you&apos;ll need your current one. Forgot it? Contact the school office.
-          </span>
+          {viewer.role === "admin" ? (
+            <span>
+              <Link href={SET_PASSWORD_ROUTE} className="font-medium text-lagoon hover:text-sapphire">Change your password</Link>
+              {" "}— you&apos;ll need your current one. Forgot it? Contact the school office.
+            </span>
+          ) : (
+            <span>Your password is set by your school. If you forget it, ask your School Admin to reset it.</span>
+          )}
         </div>
 
         {status === "unavailable" && (

@@ -1,7 +1,9 @@
 "use client";
 /** Fees' contributions to shared screens (src/lib/contributions/types.ts). */
-import { Wallet } from "lucide-react";
+import { Wallet, IndianRupee } from "lucide-react";
+import { api } from "@convex/_generated/api";
 import type { ModuleUiContributions } from "@/lib/contributions/types";
+import { useSchoolMutation } from "@/lib/convex/membership";
 import { LinkButton } from "@/components/ui";
 import { LiveFeesPanel } from "@/features/fees/live-fees-panel";
 import { FeeCollectionOverview, FinanceOnlyFigures, PendingFeesMetric } from "@/features/fees/admin-dashboard-parts";
@@ -10,6 +12,14 @@ import { formatCurrency } from "@/lib/utils/format";
 import { todayISO } from "@/lib/utils/dates";
 
 export const feesUi: ModuleUiContributions = {
+  dataExports: { module: "finance", order: 30, items: [{
+    type: "fees",
+    title: "Fee Ledger",
+    description: "Student-wise billed amounts, completed payments and pending balances for this year (INR).",
+    Icon: IndianRupee,
+    visible: (can) => can("reports:finance") || can("fees:manage"),
+    useRun: () => { const run = useSchoolMutation(api.feeReports.exportFeeSheet); return () => run({}); },
+  }] },
   reportTabs: { module: "finance", order: 30, tabs: [{ value: "fees", label: "Fees", visible: (can) => can("reports:finance") || can("fees:manage"), Content: FeeReport }] },
   adminDashboard: { module: "finance", order: 20, headerActions: [{ label: "Collect fee", href: "/admin/fees?action=collect", order: 20, permission: "fees:manage", Icon: Wallet }], Metric: PendingFeesMetric, Overview: FeeCollectionOverview, FinanceOnly: FinanceOnlyFigures },
   studentProfile: {

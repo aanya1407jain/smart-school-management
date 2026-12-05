@@ -70,9 +70,18 @@ export function passwordIssuedFields(opts: { requiresPasswordChange: boolean }) 
   };
 }
 
-/** The first password for a new account (any role): random, shown once, to be changed at first sign-in. Actions only. */
-export function initialPasswordFor(_role: Role): { password: string; requiresPasswordChange: true } {
-  return { password: generateSecurePassword(), requiresPasswordChange: true };
+/**
+ * Password rule (Dec 2026): teachers and students KEEP the password the school
+ * issues — they cannot change it, and only a School Admin resets it (OTP-verified).
+ * Administrators choose their own at first sign-in and may change it later.
+ */
+export function ownsPassword(role: Role): boolean {
+  return role === "admin";
+}
+
+/** A new account's password: random, shown once. Admins replace it at first sign-in; teachers and students keep it. Actions only. */
+export function initialPasswordFor(role: Role): { password: string; requiresPasswordChange: boolean } {
+  return { password: generateSecurePassword(), requiresPasswordChange: ownsPassword(role) };
 }
 
 /** The Login ID prefix of a school (its code when it uses school-scoped Login IDs), or null. */

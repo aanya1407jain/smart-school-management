@@ -72,7 +72,7 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^convex\/(exams|examReports)\.ts$/, "examinations"],
   [/^convex\/(subjects|timetable|timetableMaintenance|homework)\.ts$/, "academics"],
   [/^convex\/(reports|dashboards)\.ts$/, "core"], // admin and teacher dashboards; module parts come through providers
-  [/^convex\/model\/(audit|calendar|counters|loginIds|schoolLogin|memberships|modules|notifications|sortedPagination|accounts|academics|email|platform|schoolLifecycle|schoolSetup|schoolTables|licenceFormat)\.ts$/, "core"],
+  [/^convex\/model\/(audit|calendar|counters|loginIds|schoolLogin|memberships|modules|notifications|sortedPagination|accounts|academics|email|platform|schoolLifecycle|schoolSetup|schoolTables|licenceFormat|exportSheets)\.ts$/, "core"],
   [/^scripts\/licence\//, "core"],
   [/^convex\/model\/(rollNumbers|scholarNumbers|studentCounts|studentRecords|lifecycle|importSpecs|importers|portalStudent|studentProviders)\.ts$/, "students"],
   [/^convex\/model\/attendanceRecords\.ts$/, "attendance"],
@@ -118,6 +118,10 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^src\/features\/teachers\/my-classes\.tsx$/, "demo"], // demo My Classes
   [/^src\/features\/teachers\//, "core"],
   [/^src\/features\/dashboard\/(student|teacher)-dashboard\.tsx$/, "demo"], // demo dashboards
+  // Pre-split copy of the live teacher screens: every screen now lives in its module
+  // (timetable, homework, examinations, students, teachers) and nothing imports this
+  // file. Never shipped; delete it once the team agrees.
+  [/^src\/features\/teacher-live\/teacher-live\.tsx$/, "demo"],
   [/^src\/features\/(dashboard|reports)\//, "core"], // shells: module parts are contributions
   // ---------------------------------------------------------------- frontend: routes
   [/^src\/app\/(admin\/(students|promotions)|student\/(certificates|profile|notices|dashboard)|teacher\/(students|classes)|verify)(\/|$)/, "students"],

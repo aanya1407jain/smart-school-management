@@ -20,7 +20,11 @@ if (existsSync(out)) {
   console.error(`${out} already exists; refusing to overwrite a private key.`);
   process.exit(1);
 }
-const { publicKey, privateKey } = await generateLicenceKeys();
-writeFileSync(out, privateKey + "\n", { mode: 0o600 });
-console.log(`Private key written to ${out} (keep it secret).`);
-console.log("LICENCE_PUBLIC_KEY=" + publicKey);
+async function main(file: string) {
+  const { publicKey, privateKey } = await generateLicenceKeys();
+  writeFileSync(file, privateKey + "\n", { mode: 0o600 });
+  console.log(`Private key written to ${file} (keep it secret).`);
+  console.log("LICENCE_PUBLIC_KEY=" + publicKey);
+}
+// No top-level await: tsx runs this file as CommonJS.
+main(out).catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

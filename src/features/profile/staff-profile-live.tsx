@@ -1,12 +1,13 @@
 "use client";
 /**
  * LIVE profile for administrators and teachers (profile.mine / updateMine):
- * account details (passwords are changed in Settings → Security), and — for teachers — their own record,
+ * account details (admins change their own password at /set-password; teachers keep the issued one), and — for teachers — their own record,
  * current-year duties, and module sections contributed by the build (Attendance:
  * leave applications). Editable fields follow the server rules: an administrator
  * can rename themself, a teacher can update their own phone number.
  */
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Calculator, Save, ShieldCheck } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
@@ -14,18 +15,24 @@ import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import { errorMessage } from "@/lib/convex/errors";
 import { Avatar, Badge, Button, Card, CardHeader, FormField, Input, LoadingState, PageHeader, useToast } from "@/components/ui";
 import { formatDate } from "@/lib/utils/dates";
-import { useSession } from "@/features/auth/session-provider";
+import { SET_PASSWORD_ROUTE, useSession } from "@/features/auth/session-provider";
 import { contributionsTo } from "@/lib/contributions";
 
 export function LiveStaffProfile() {
   const p = useSchoolQuery(api.profile.mine, {});
   // Module sections (Attendance: leave applications) are contributed when shipped and enabled.
-  const { hasModule } = useSession();
+  const { hasModule, user } = useSession();
   const parts = contributionsTo("staffProfile", hasModule);
   if (p === undefined) return <LoadingState />;
   return (
     <div className="space-y-6" data-testid="live-staff-profile">
-      <PageHeader title="Profile" description="Your account details. Passwords are managed by your school's administrators — contact the school office to change yours." />
+      <PageHeader
+        title="Profile"
+        description={user?.role === "admin"
+          ? "Your account details. You can change your password any time; if you forget it, another School Admin can issue a one-time reset."
+          : "Your account details. Your password is set by your school. If you forget it, ask your School Admin to reset it."}
+        actions={user?.role === "admin" ? <Link href={SET_PASSWORD_ROUTE} className="text-sm font-medium text-lagoon hover:text-sapphire">Change password</Link> : undefined}
+      />
       <AccountCard p={p} />
       {p.teacher && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

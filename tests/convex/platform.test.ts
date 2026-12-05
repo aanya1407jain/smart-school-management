@@ -113,6 +113,8 @@ describe("lifecycle actions", () => {
     expect(await op.mutation(api.platform.extendTrial, { schoolId, days: 30 })).toMatchObject({ status: "trial", daysLeft: TRIAL_DEFAULT_DAYS + 30 });
     expect(await op.mutation(api.platform.makeReadOnly, { schoolId, reason: "Unpaid" })).toMatchObject({ status: "read_only", reason: "operator" });
     expect(await op.mutation(api.platform.suspend, { schoolId })).toMatchObject({ status: "suspended" });
+    const suspendedRow = (await op.query(api.platform.listSchools, {})).find((r) => r.schoolId === schoolId);
+    expect(suspendedRow?.deletionDueAt).toEqual(expect.any(Number));
     expect(await t.query(api.schools.findBySchoolCode, { code: "ASTER" })).toMatchObject({ status: "suspended" });
     expect(await op.mutation(api.platform.reactivate, { schoolId })).toMatchObject({ status: "trial" });
     expect(await op.mutation(api.platform.setPlan, { schoolId, plan: "paid" })).toMatchObject({ status: "active", plan: "paid" });

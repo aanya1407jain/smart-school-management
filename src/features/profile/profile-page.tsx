@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Lock, Save, ShieldCheck } from "lucide-react";
 import { services } from "@/lib/services";
 import { useQuery } from "@/lib/hooks/use-query";
 import { useMutation } from "@/lib/hooks/use-mutation";
-import { useActiveStudentId, useSession } from "@/features/auth/session-provider";
+import { SET_PASSWORD_ROUTE, useActiveStudentId, useSession } from "@/features/auth/session-provider";
 import { Avatar, Badge, Button, Card, CardHeader, FormField, Input, PageHeader, QueryView, useToast } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { TeacherProfileView } from "@/features/teachers/teacher-profile";
@@ -17,7 +18,7 @@ export function ProfilePage() {
   if (!user) return null;
   return (
     <div className="space-y-6">
-      <PageHeader title="Profile" description="Your account details. Passwords are managed by your school's administrators — contact the school office to change yours." />
+      <PageHeader title="Profile" description="Your account details and password." />
       <QueryView query={q}>
         {(p) => (
           <AccountCard displayName={p.displayName} loginId={viewer?.loginId ?? "—"} email={p.email} phone={p.phone} roleLabel={p.title ?? ROLE_LABELS[p.role]} canRename={p.role === "admin"} />
@@ -31,8 +32,11 @@ export function ProfilePage() {
           <div>
             <h3 className="text-sm font-semibold text-sapphire">Password & Security</h3>
             <p className="mt-1 text-[13px] text-ink-muted">
-              Self-service password changes are disabled for school security. If you need a new password, please contact your School Admin to issue a one-time reset.
+              {user.role === "admin"
+                ? "You can change your password any time with your current one. Forgot it? Another School Admin can issue a one-time reset."
+                : "Your password is set by your school. If you forget it, ask your School Admin to reset it."}
             </p>
+            {user.role === "admin" && <Link href={SET_PASSWORD_ROUTE} className="mt-2 inline-block text-[13px] font-medium text-lagoon hover:text-sapphire">Change your password</Link>}
           </div>
         </div>
       </Card>

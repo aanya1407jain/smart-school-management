@@ -3,15 +3,18 @@
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { moduleQuery } from "./core/functions";
+import { moduleMutation, moduleQuery } from "./core/functions";
 import { requireModule } from "./model/modules";
 import { getCurrentAcademicYearId, getInSchool, requireAnyPermission } from "./core/authorization";
 import { conflict, invalid } from "./core/errors";
 import { assertIsoDate } from "./core/validators";
 import { daysBetween, isSchoolDay, todayIn } from "./model/calendar";
 import { activeRoster, fullName } from "./model/academics";
+import { exportContext, recordExport, type ExportSheet } from "./model/exportSheets";
 
 const administrationQuery = moduleQuery("administration");
+/** Data exports: allowed while the school is read-only (reading, audited). */
+const administrationReadMutation = moduleMutation("administration", { allowReadOnly: true });
 const MAX_REPORT_DAYS = 120;
 
 export const attendanceSummary = administrationQuery({
@@ -172,5 +175,34 @@ export const lowAttendance = administrationQuery({
     }
     students.sort((x, y) => x.percentage - y.percentage || x.name.localeCompare(y.name));
     return { from, to, threshold, lateCountsAsPresent: lateCounts, students };
+  },
+});
+
+// ================================================================ data export (Reports → Data exports)
+// Built here so only schools with this module can export it. Shared rules: model/exportSheets.ts.
+
+/** Per-student attendance totals (all marked days), as a sheet. Allowed while read-only. */
+export const exportAttendanceSheet = administrationReadMutation({
+  args: {},
+  handler: async (ctx): Promise<ExportSheet> => {
+    const { actor } = ctx;
+    await requireModule(ctx, ctx.actor.schoolId, "attendance");
+    requireAnyPermission(actor, ["reports:read", "attendance:read:all"]);
+    const { school, sectionName, enrollmentOf } = await exportContext(ctx, actor.schoolId);
+    const headers = ["Student Name", "Scholar No", "Class & Section", "Present", "Absent", "Late", "Excused", "Total Marked"];
+    const students = await ctx.db.query("students").withIndex("by_school_status_name", (q) => q.eq("schoolId", actor.schoolId)).collect();
+    const rows: string[][] = [];
+    for (const s of students) {
+      const recs = (await ctx.db.query("attendanceRecords").withIndex("by_student_date", (q) => q.eq("studentId", s._id)).collect())
+        .filter((r) => r.schoolId === actor.schoolId);
+      const count = { present: 0, absent: 0, late: 0, excused: 0 } as Record<string, number>;
+      for (const r of recs) if (r.status in count) count[r.status]++;
+      const enr = enrollmentOf.get(s._id);
+      rows.push([
+        fullName(s), s.scholarNo ?? "", enr ? (sectionName.get(enr.sectionId) ?? "") : "",
+        String(count.present), String(count.absent), String(count.late), String(count.excused), String(recs.length),
+      ]);
+    }
+    return await recordExport(ctx, actor, school, "attendance", headers, rows);
   },
 });
