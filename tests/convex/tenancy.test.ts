@@ -107,8 +107,10 @@ describe("cross-school ids are NOT_FOUND", () => {
     const admin = await as(t, A.users.admin);
     expect(await errorCode(admin.mutation(api.files.register, { storageId, kind: "student_document", ownerType: "student", ownerId: B.studentA, fileName: "tc.pdf" }))).toBe("NOT_FOUND");
     // convex-test does not record contentType for stored blobs, so the own-school
-    // registration passes the ownership check and then fails the type check.
-    expect(await errorCode(admin.mutation(api.files.register, { storageId, kind: "student_document", ownerType: "student", ownerId: A.studentA, fileName: "tc.pdf" }))).toBe("INVALID_ARGUMENT");
+    // registration passes the ownership check and then fails the type check:
+    // refused, and the rejected upload is deleted (returned, not thrown, so the delete sticks).
+    expect(await admin.mutation(api.files.register, { storageId, kind: "student_document", ownerType: "student", ownerId: A.studentA, fileName: "tc.pdf" })).toMatchObject({ ok: false });
+    expect(await t.run((ctx) => ctx.db.system.get(storageId))).toBeNull();
     const storage2 = await t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.4"])));
     const fileId = await t.run((ctx) => ctx.db.insert("files", { schoolId: A.schoolId, storageId: storage2, kind: "student_document", ownerType: "student", ownerId: A.studentA, fileName: "tc.pdf", contentType: "application/pdf", size: 8, uploadedByUserId: A.users.admin }));
     expect((await admin.query(api.files.getUrl, { fileId })).fileName).toBe("tc.pdf");

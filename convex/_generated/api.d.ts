@@ -101,6 +101,7 @@ import type * as setup from "../setup.js";
 import type * as site from "../site.js";
 import type * as staff from "../staff.js";
 import type * as staffCheckIn from "../staffCheckIn.js";
+import type * as studentAchievements from "../studentAchievements.js";
 import type * as studentLifecycle from "../studentLifecycle.js";
 import type * as studentLoginMigration from "../studentLoginMigration.js";
 import type * as studentPortal from "../studentPortal.js";
@@ -213,6 +214,7 @@ declare const fullApi: ApiFromModules<{
   site: typeof site;
   staff: typeof staff;
   staffCheckIn: typeof staffCheckIn;
+  studentAchievements: typeof studentAchievements;
   studentLifecycle: typeof studentLifecycle;
   studentLoginMigration: typeof studentLoginMigration;
   studentPortal: typeof studentPortal;

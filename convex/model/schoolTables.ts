@@ -13,7 +13,7 @@ export const EXPORT_TABLES = [
   "schoolSettings", "schoolModules", "schoolMemberships", "academicYears", "classes", "sections", "subjects",
   "classSubjects", "teachers", "staffAttendance", "leaveRequests", "staffCheckInSettings", "staffCheckIns",
   "staffCheckInConsents", "students", "admissionRegisterFields", "admissionRegisterValues", "transferCertificates",
-  "promotionRuns", "guardians", "guardianLinks", "enrollments", "rollNumberHistory", "teacherAssignments",
+  "promotionRuns", "studentAchievements", "guardians", "guardianLinks", "enrollments", "rollNumberHistory", "teacherAssignments",
   "attendanceSessions", "attendanceRecords", "feeStructures", "studentFees", "feeConcessions", "feePayments",
   "receipts", "exams", "examSubjects", "marks", "results", "periods", "timetableEntries", "homework",
   "homeworkSubmissions", "notices", "events", "notifications", "counters", "bulkAccountJobs", "bulkAccountJobItems",

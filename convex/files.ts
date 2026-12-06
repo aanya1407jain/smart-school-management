@@ -21,7 +21,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { schoolMutation, schoolQuery } from "./core/functions";
 import type { Actor } from "./core/actor";
 import { getInSchool, hasPermission, requireAnyPermission, requireStudentAccess } from "./core/authorization";
-import { conflict, forbidden, invalid, invalidRelationship, notFound } from "./core/errors";
+import { conflict, forbidden, invalidRelationship, notFound } from "./core/errors";
 import { assertNonEmpty, vFileKind, vFileOwnerType } from "./core/validators";
 import { writeAudit } from "./model/audit";
 import { maybeProvider } from "./core/registry";
@@ -35,6 +35,7 @@ type FileKind = Infer<typeof vFileKind>;
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+export const UPLOAD_REJECTED = "Only PDF, PNG, JPEG or WebP files up to 10 MB are accepted.";
 
 /** Which kinds may be attached to which owner, and who may write them. */
 const WRITE_POLICY: Record<FileKind, { owners: OwnerType[]; permission: Parameters<typeof hasPermission>[1] }> = {
@@ -64,8 +65,8 @@ const KIND_MODULE: Record<FileKind, ModuleKey | null> = {
 };
 
 async function requireKindModule(ctx: Ctx, kind: FileKind) {
-  const module = KIND_MODULE[kind];
-  if (module) await requireModule(ctx, ctx.actor.schoolId, module);
+  const moduleKey = KIND_MODULE[kind];
+  if (moduleKey) await requireModule(ctx, ctx.actor.schoolId, moduleKey);
 }
 
 const OWNER_TABLE = { student: "students", teacher: "teachers" } as const;
@@ -165,8 +166,10 @@ export const register = schoolMutation({
     if (await ctx.db.query("files").withIndex("by_storage", (q) => q.eq("storageId", a.storageId)).first()) throw conflict("This upload is already registered.");
     const contentType = meta.contentType ?? "application/octet-stream";
     if (!ALLOWED_TYPES.includes(contentType) || meta.size > MAX_BYTES) {
+      // Returned, not thrown: a thrown error rolls back the whole mutation,
+      // including this delete, and the rejected file would stay in storage.
       await ctx.storage.delete(a.storageId);
-      throw invalid("Only PDF, PNG, JPEG or WebP files up to 10 MB are accepted.");
+      return { ok: false as const, error: UPLOAD_REJECTED };
     }
     const id = await ctx.db.insert("files", {
       schoolId: ctx.actor.schoolId, storageId: a.storageId, kind: a.kind, ownerType: a.ownerType, ownerId: a.ownerId,
@@ -175,7 +178,7 @@ export const register = schoolMutation({
     // Homework / submission attachments are linked to their record in the same transaction.
     if (record) await record.attach(id);
     await writeAudit(ctx, { schoolId: ctx.actor.schoolId, actor: ctx.actor, action: "file.uploaded", entity: { table: "files", id }, summary: `Uploaded ${a.kind.replace("_", " ")} "${a.fileName}"`, metadata: { ownerType: a.ownerType, ownerId: a.ownerId } });
-    return id;
+    return { ok: true as const, fileId: id };
   },
 });
 

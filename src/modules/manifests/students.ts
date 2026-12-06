@@ -15,7 +15,7 @@ export const students = defineModule({
   id: "students", version: "1.0.0", entitlementKey: "students",
   requires: [], optional: ["attendance", "academics", "fees", "examinations"],
   publicEntries: {},
-  sources: ["src/features/students/", "src/features/accounts/import-wizard.tsx", "src/modules/manifests/students.ts", "convex/students.ts", "convex/studentPortal.ts", "convex/studentLifecycle.ts", "convex/admissionRegister.ts", "convex/imports.ts", "convex/tcVerification.ts", "convex/scholarNumberMaintenance.ts", "convex/rollNumberMaintenance.ts", "convex/model/rollNumbers.ts", "convex/model/scholarNumbers.ts", "convex/model/studentCounts.ts", "convex/model/studentRecords.ts", "convex/model/lifecycle.ts", "convex/model/importSpecs.ts", "convex/model/importers.ts", "convex/model/portalStudent.ts", "convex/model/studentProviders.ts"],
+  sources: ["src/features/students/", "src/features/accounts/import-wizard.tsx", "src/modules/manifests/students.ts", "convex/students.ts", "convex/studentPortal.ts", "convex/studentLifecycle.ts", "convex/studentAchievements.ts", "convex/admissionRegister.ts", "convex/imports.ts", "convex/tcVerification.ts", "convex/scholarNumberMaintenance.ts", "convex/rollNumberMaintenance.ts", "convex/model/rollNumbers.ts", "convex/model/scholarNumbers.ts", "convex/model/studentCounts.ts", "convex/model/studentRecords.ts", "convex/model/lifecycle.ts", "convex/model/importSpecs.ts", "convex/model/importers.ts", "convex/model/portalStudent.ts", "convex/model/studentProviders.ts"],
   permissions: ["students:read:all", "students:write", "students:lifecycle", "students:export"],
   routes: [
     page("/admin/students", ["students:read:all"], ["admin"]),
@@ -45,7 +45,7 @@ export const students = defineModule({
   ],
   backend: {
     functionFiles: ["convex/studentReports.ts", "convex/students.ts", "convex/studentPortal.ts", "convex/studentLifecycle.ts", "convex/admissionRegister.ts", "convex/imports.ts", "convex/tcVerification.ts", "convex/scholarNumberMaintenance.ts", "convex/rollNumberMaintenance.ts"],
-    tables: ["students", "enrollments", "rollNumberHistory", "guardians", "guardianLinks", "admissionRegisterFields", "admissionRegisterValues", "transferCertificates", "promotionRuns"],
+    tables: ["students", "enrollments", "rollNumberHistory", "guardians", "guardianLinks", "admissionRegisterFields", "admissionRegisterValues", "transferCertificates", "promotionRuns", "studentAchievements"],
     crons: [],
     migrations: [],
   },
@@ -53,5 +53,5 @@ export const students = defineModule({
   consumes: ["attendance.studentRecords", "academics.studentHomework", "academics.subjects", "fees.studentDues", "fees.studentLedger", "examinations.studentStanding", "examinations.studentResults"],
   contributes: { reportTabs: ["Admissions"], dashboardPanels: ["admin.studentTotals"], studentProfileSections: ["profile", "enrollmentHistory", "certificates"] },
   events: { emits: [], listens: [] },
-  tests: { unit: ["tests/convex/student-lifecycle.test.ts", "tests/convex/promotions-tc.test.ts", "tests/convex/student-admission.test.ts", "tests/convex/roll-numbers.test.ts"] },
+  tests: { unit: ["tests/convex/student-lifecycle.test.ts", "tests/convex/promotions-tc.test.ts", "tests/convex/student-admission.test.ts", "tests/convex/roll-numbers.test.ts", "tests/convex/student-achievements.test.ts"] },
 });

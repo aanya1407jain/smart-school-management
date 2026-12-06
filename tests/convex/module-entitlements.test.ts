@@ -404,6 +404,7 @@ describe("source inventory: every public function is classified", () => {
     "subjects.ts": { module: "academics", only: [] },
     "imports.ts": { module: "students", only: ["previewStudents", "commitStudentRows"] },
     "studentLifecycle.ts": { module: "students" },
+    "studentAchievements.ts": { module: "students" },
     "admissionRegister.ts": { module: "students" },
   };
   // studentPortal.ts maps functions to several modules.

@@ -8,6 +8,7 @@ import { requireModule } from "./model/modules";
 import { getInSchool, requirePermission } from "./core/authorization";
 import { conflict } from "./core/errors";
 import { fullName } from "./model/academics";
+import { currentYear } from "./model/studentRecords";
 import { exportContext, recordExport, type ExportSheet } from "./model/exportSheets";
 
 const administrationQuery = moduleQuery("administration");
@@ -55,6 +56,56 @@ export const examPerformance = administrationQuery({
       passRate: all.length ? Math.round((all.filter((r) => r.subjects.every((x) => x.passed)).length / all.length) * 1000) / 10 : null,
       subjects: subjects.sort((a, b) => a.subject.localeCompare(b.subject)),
       sections: sectionRows.sort((a, b) => a.section.localeCompare(b.section, undefined, { numeric: true })),
+    };
+  },
+});
+
+/**
+ * Academic trend: each subject's average across this year's published exams,
+ * oldest first. Built from the result snapshots written at publication, so it
+ * only moves when a new exam's results are published.
+ */
+export const academicTrend = administrationQuery({
+  args: {},
+  handler: async (ctx) => {
+    await requireModule(ctx, ctx.actor.schoolId, "academics");
+    requirePermission(ctx.actor, "reports:read");
+    const year = await currentYear(ctx, ctx.actor.schoolId);
+    if (!year) return { exams: [], subjects: [] };
+    const exams = (await ctx.db.query("exams").withIndex("by_school_year", (q) => q.eq("schoolId", ctx.actor.schoolId).eq("academicYearId", year._id)).collect())
+      .filter((e) => e.status === "published")
+      .sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.publishedAt ?? 0) - (b.publishedAt ?? 0));
+    const sums = new Map<Id<"subjects">, Map<Id<"exams">, { total: number; n: number }>>();
+    for (const exam of exams) {
+      for (const classId of exam.classIds) {
+        const secs = await ctx.db.query("sections").withIndex("by_class_year", (q) => q.eq("classId", classId).eq("academicYearId", exam.academicYearId)).collect();
+        for (const sec of secs) {
+          if (sec.schoolId !== ctx.actor.schoolId) continue;
+          const results = await ctx.db.query("results").withIndex("by_exam_section", (q) => q.eq("examId", exam._id).eq("sectionId", sec._id)).collect();
+          for (const r of results) {
+            for (const s of r.subjects) {
+              const byExam = sums.get(s.subjectId) ?? new Map();
+              const cell = byExam.get(exam._id) ?? { total: 0, n: 0 };
+              cell.total += s.isAbsent || !s.maxMarks ? 0 : ((s.marks ?? 0) / s.maxMarks) * 100;
+              cell.n++;
+              byExam.set(exam._id, cell);
+              sums.set(s.subjectId, byExam);
+            }
+          }
+        }
+      }
+    }
+    const subjects = [];
+    for (const [subjectId, byExam] of sums) {
+      const subj = await ctx.db.get(subjectId);
+      subjects.push({
+        subjectId, subject: subj?.name ?? "",
+        points: exams.map((e) => { const c = byExam.get(e._id); return { examId: e._id, average: c ? Math.round((c.total / c.n) * 10) / 10 : null }; }),
+      });
+    }
+    return {
+      exams: exams.map((e) => ({ examId: e._id, name: e.name })),
+      subjects: subjects.sort((a, b) => a.subject.localeCompare(b.subject)),
     };
   },
 });

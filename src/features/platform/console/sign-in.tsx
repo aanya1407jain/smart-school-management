@@ -51,7 +51,7 @@ export function PlatformSignIn() {
     body = (
       <div className="space-y-4">
         <ErrorBox text="This account is not a platform operator." />
-        <p className="text-[14px] text-ink-muted">You're signed in with a school account. Sign out, then sign in with your operator Login ID.</p>
+        <p className="text-[14px] text-ink-muted">You&apos;re signed in with a school account. Sign out, then sign in with your operator Login ID.</p>
         <Button className="w-full" onClick={() => session.signOut()}>Sign out</Button>
       </div>
     );

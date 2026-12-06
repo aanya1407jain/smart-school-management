@@ -147,7 +147,7 @@ describe("promotion", () => {
     expect(await errorCode(clerk.mutation(api.studentLifecycle.promote, args))).toBe("NO_ERROR");
     // Student Management switched off for the school → refused, data kept.
     await t.run(async (ctx) => {
-      for (const module of ["students", "academics", "attendance", "finance"] as const) await ctx.db.insert("schoolModules", { schoolId: A.schoolId, module, enabled: false, updatedAt: 0, updatedBy: "test", reason: "test" });
+      for (const key of ["students", "academics", "attendance", "finance"] as const) await ctx.db.insert("schoolModules", { schoolId: A.schoolId, module: key, enabled: false, updatedAt: 0, updatedBy: "test", reason: "test" });
       await ctx.db.insert("schoolModules", { schoolId: A.schoolId, module: "administration", enabled: true, updatedAt: 0, updatedBy: "test", reason: "test" });
     });
     expect(await errorCode((await as(t, A.users.admin)).query(api.studentLifecycle.transferCertificates, {}))).toBe("MODULE_DISABLED");

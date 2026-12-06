@@ -102,11 +102,13 @@ export interface DemoRuntime {
 }
 
 /**
- * NEXT_PUBLIC_DEMO_DATA=0 turns the demo layer off in this build: Aster Academy's
- * accounts then behave like any real school's (live Convex data only), exactly as
- * in a customer export. Default (unset): the internal build keeps the demo layer.
+ * The demo layer is OFF unless the build sets NEXT_PUBLIC_DEMO_DATA=1 (internal
+ * sales/demo deployments only). Off — the default, and every production build
+ * that forgets the variable — Aster Academy's accounts behave like any real
+ * school's (live Convex data only), exactly as in a customer export, and the
+ * demo data is not even bundled (src/modules/demo.generated.ts).
  */
-const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_DATA !== "0";
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_DATA === "1";
 
 /** The demo runtime, or null in builds without the demo layer (every customer export). */
 export function demoRuntime(): DemoRuntime | null {

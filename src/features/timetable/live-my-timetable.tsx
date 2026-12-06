@@ -13,6 +13,6 @@ export function LiveTimetable() {
   if (t === undefined) return <LoadingState variant="table" label="Loading timetable" />;
   if (t.state === "no_student_record") return <MissingRecord />;
   if (t.state === "not_enrolled") return <NotEnrolled what="The timetable" />;
-  return (<div><PageHeader title="My Timetable" description={`Class ${t.section} · weekly schedule`} /><LiveTimetableGrid timetable={t} /></div>);
+  return (<div><PageHeader title="My Class Timetable" description={`Class ${t.section} · today is highlighted`} /><LiveTimetableGrid timetable={t} /></div>);
 }
 

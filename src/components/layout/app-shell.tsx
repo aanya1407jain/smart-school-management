@@ -128,8 +128,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 /** The school is not entitled to the module this page belongs to. Shows nothing of the module's data. */
 function ModuleNotEnabled({ pathname, homeHref }: { pathname: string; homeHref: string }) {
-  const module = routeRuleFor(pathname)?.module;
-  const label = module ? MODULES[module].label : "This module";
+  const moduleKey = routeRuleFor(pathname)?.module;
+  const label = moduleKey ? MODULES[moduleKey].label : "This module";
   return (
     <div className="solid-card mx-auto mt-6 max-w-xl p-8 text-center" role="status" data-testid="module-not-enabled">
       <h1 className="text-xl font-semibold text-ink">{label} is not enabled for your school</h1>
@@ -164,7 +164,7 @@ function LiveNotConnected({ user, schoolName }: { user: Parameters<typeof liveNa
   const items = liveNavItems(user);
   return (
     <div className="solid-card mx-auto mt-6 max-w-xl p-8 text-center" role="status" data-testid="live-not-connected">
-      <h1 className="text-xl font-semibold text-ink">Not connected to {schoolName || "your school"}'s records yet</h1>
+      <h1 className="text-xl font-semibold text-ink">Not connected to {schoolName || "your school"}&apos;s records yet</h1>
       <p className="mt-2 text-sm text-ink-soft">
         This page still runs on demonstration data, so it is hidden for school accounts. These pages already use your school&apos;s records:
       </p>

@@ -108,10 +108,10 @@ export const current = schoolQuery({
     const school = await ctx.db.get(ctx.actor.schoolId);
     if (!school) throw notFound("School");
     const settings = await getSchoolSettings(ctx, school._id);
-    const { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation } = school;
+    const { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation, principalName } = school;
     const logoUrl = school.logoStorageId ? await ctx.storage.getUrl(school.logoStorageId) : null;
     return {
-      school: { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation, logoUrl },
+      school: { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation, principalName, logoUrl },
       settings: {
         currentAcademicYearId: settings.currentAcademicYearId ?? null,
         workingDays: settings.workingDays,
@@ -133,10 +133,12 @@ export const updateProfile = schoolMutation({
     email: v.optional(v.string()),
     website: v.optional(v.string()),
     affiliation: v.optional(v.string()),
+    principalName: v.optional(v.string()),
   },
   handler: async (ctx, patch) => {
     requirePermission(ctx.actor, "settings:manage");
     if (patch.name !== undefined) patch.name = assertNonEmpty(patch.name, "name", 120);
+    if (patch.principalName !== undefined) patch.principalName = patch.principalName.trim().slice(0, 120) || undefined;
     if (patch.shortName !== undefined) patch.shortName = assertNonEmpty(patch.shortName, "shortName", 40);
     await ctx.db.patch(ctx.actor.schoolId, patch);
     await writeAudit(ctx, {

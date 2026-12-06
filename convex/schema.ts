@@ -98,6 +98,8 @@ export default defineSchema({
     email: v.optional(v.string()),
     website: v.optional(v.string()),
     affiliation: v.optional(v.string()),
+    /** Principal's name, shown on the school profile (Settings → School information). */
+    principalName: v.optional(v.string()),
     logoStorageId: v.optional(v.id("_storage")),
     /**
      * Sign-in school code people type with their Login ID ("ASTER"); unique.
@@ -875,6 +877,19 @@ export default defineSchema({
     .index("by_paper_section", ["examSubjectId", "sectionId"])
     .index("by_paper_student", ["examSubjectId", "studentId"])
     .index("by_student_exam", ["studentId", "examId"]),
+
+  /** A student's achievement or honour, entered by an administrator (shown on the profile and the principal's dashboard). */
+  studentAchievements: defineTable({
+    schoolId: v.id("schools"),
+    studentId: v.id("students"),
+    category: v.union(v.literal("sports"), v.literal("academic"), v.literal("special")),
+    title: v.string(),
+    highlight: v.optional(v.string()),
+    date: v.string(),
+    createdByUserId: v.id("users"),
+  })
+    .index("by_student", ["studentId"])
+    .index("by_school_date", ["schoolId", "date"]),
 
   /** Computed per student per exam when results are published (a snapshot, not a mutable "current result"). */
   results: defineTable({

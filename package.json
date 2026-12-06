@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && eslint .",
+    "test": "vitest run",
+    "test:smoke": "node scripts/e2e-smoke.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node scripts/e2e.mjs",
     "test:authz": "tsx --tsconfig tsconfig.json scripts/attendance-authz.test.ts",
@@ -55,6 +57,8 @@
     "@types/react-dom": "19.1.6",
     "autoprefixer": "10.4.20",
     "convex-test": "0.0.61",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.5",
     "playwright": "^1.65.0",
     "postcss": "8.5.29",
     "tailwindcss": "3.4.17",
@@ -63,6 +67,7 @@
     "vitest": "5.0.3"
   },
   "overrides": {
-    "react-is": "19.2.8"
+    "react-is": "19.2.8",
+    "ws": "8.23.1"
   }
 }

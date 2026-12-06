@@ -63,7 +63,7 @@ export function AdminDashboard() {
         id: n.noticeId as string, title: n.title, body: n.body, type: n.type, priority: n.priority, publishDate: n.publishDate, eventDate: n.eventDate,
         audienceLabel: n.audienceLabel, status: "published" as const, audience: { scope: "school" as const }, createdBy: "",
       })),
-      // Achievements are not stored for live schools yet; never show demo data to a real school.
+      // Live achievements are read by the Students part (studentAchievements.recent); never demo data.
       achievements: [],
       tasks: o.tasks,
     };

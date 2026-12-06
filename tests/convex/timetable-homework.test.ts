@@ -148,17 +148,22 @@ describe("attachments through the upload pipeline", () => {
     });
     const sid = await store("application/pdf");
     expect(await errorCode((await as(t, A.users.classTeacher)).mutation(api.files.register, { storageId: sid, kind: "homework_attachment", ownerType: "homework", ownerId: homeworkId, fileName: "a.pdf" }))).toBe("FORBIDDEN");
-    const fileId = await teacher.mutation(api.files.register, { storageId: sid, kind: "homework_attachment", ownerType: "homework", ownerId: homeworkId, fileName: "worksheet.pdf" });
+    const reg = await teacher.mutation(api.files.register, { storageId: sid, kind: "homework_attachment", ownerType: "homework", ownerId: homeworkId, fileName: "worksheet.pdf" });
+    if (!reg.ok) throw new Error(reg.error);
+    const fileId = reg.fileId;
     expect((await t.run((ctx) => ctx.db.get(homeworkId)))?.attachmentFileIds).toEqual([fileId]);
     expect((await student.query(api.files.getUrl, { fileId })).fileName).toBe("worksheet.pdf");
     // Wrong type is rejected and the blob removed.
     const bad = await store("text/html");
-    expect(await errorCode(teacher.mutation(api.files.register, { storageId: bad, kind: "homework_attachment", ownerType: "homework", ownerId: homeworkId, fileName: "x.html" }))).toBe("INVALID_ARGUMENT");
+    expect(await teacher.mutation(api.files.register, { storageId: bad, kind: "homework_attachment", ownerType: "homework", ownerId: homeworkId, fileName: "x.html" })).toMatchObject({ ok: false });
+    expect(await t.run((ctx) => ctx.db.system.get(bad))).toBeNull();
     // Student submission attachment.
     const { submissionId } = await student.mutation(api.homework.submit, { homeworkId, content: "done" });
     const s2 = await store("image/png");
     expect(await errorCode(teacher.mutation(api.files.register, { storageId: s2, kind: "submission_attachment", ownerType: "submission", ownerId: submissionId, fileName: "x.png" }))).toBe("FORBIDDEN");
-    const subFile = await student.mutation(api.files.register, { storageId: s2, kind: "submission_attachment", ownerType: "submission", ownerId: submissionId, fileName: "answer.png" });
+    const subReg = await student.mutation(api.files.register, { storageId: s2, kind: "submission_attachment", ownerType: "submission", ownerId: submissionId, fileName: "answer.png" });
+    if (!subReg.ok) throw new Error(subReg.error);
+    const subFile = subReg.fileId;
     expect((await teacher.query(api.files.getUrl, { fileId: subFile })).fileName).toBe("answer.png");
     expect(await errorCode((await as(t, A.users.classTeacher)).query(api.files.getUrl, { fileId: subFile }))).toBe("NOT_FOUND");
     // Registering the same upload twice is refused.

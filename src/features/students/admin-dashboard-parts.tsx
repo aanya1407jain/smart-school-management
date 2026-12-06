@@ -3,6 +3,7 @@
 import { GraduationCap } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import { useSchoolQuery } from "@/lib/convex/membership";
+import { useSession } from "@/features/auth/session-provider";
 import type { AdminDashboardPartProps } from "@/lib/contributions/types";
 import type { AchievementCategory, StudentAchievement } from "@/types/students";
 import { Collapsible, MetricCard, MiniBars } from "@/features/dashboard/principal-ui";
@@ -29,16 +30,24 @@ export function StudentsMetric({ d, live }: AdminDashboardPartProps) {
   );
 }
 
-/** Achievements have no page of their own yet, so they stay reachable here, collapsed. */
-export function AchievementsSecondary({ d }: AdminDashboardPartProps) {
-  const items = [...(d.achievements as StudentAchievement[])].sort((a, b) => b.date.localeCompare(a.date));
+/**
+ * This year's achievements, collapsed. Live schools read the records administrators
+ * add on student profiles (studentAchievements.recent); demo personas use the demo set.
+ */
+export function AchievementsSecondary({ d, live }: AdminDashboardPartProps) {
+  const { can } = useSession();
+  const liveRows = useSchoolQuery(api.studentAchievements.recent, live && can("students:read:all") ? {} : "skip");
+  const source: StudentAchievement[] = live
+    ? (liveRows ?? []).map((a) => ({ id: a.achievementId, studentName: a.studentName, classLabel: a.classLabel, category: a.category, title: a.title, highlight: a.highlight, date: a.date }))
+    : (d.achievements as StudentAchievement[]);
+  const items = [...source].sort((a, b) => b.date.localeCompare(a.date));
   if (items.length === 0) return null;
   return (
     <Collapsible summary="Student achievements" hint={`${items.length} recorded this year`}>
       <ul className="space-y-2.5" data-testid="dash-achievements">
         {items.map((a) => (
           <li key={a.id} className="text-[13px] leading-5">
-            <p className="break-words font-medium text-pd-ink">{a.studentName} <span className="font-normal text-pd-muted">· {a.classLabel}</span></p>
+            <p className="break-words font-medium text-pd-ink">{a.studentName}{a.classLabel && <span className="font-normal text-pd-muted"> · {a.classLabel}</span>}</p>
             <p className="break-words text-pd-muted">{a.title} · {CATEGORY[a.category]} · {formatShortDate(a.date)}</p>
           </li>
         ))}
