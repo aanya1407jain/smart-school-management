@@ -5,7 +5,8 @@ import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, CheckCircle2, ChevronDown, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { canonicalSchoolCode } from "@convex/model/schoolLogin";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
+import { SchoolLogo } from "@/components/brand/school-logo";
 import { Avatar } from "@/components/ui/avatar";
 import { AppIcon } from "@/components/icons/app-icon";
 import { Button } from "@/components/ui/button";
@@ -141,7 +142,7 @@ export function LoginScreen() {
           className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10"
         >
           <span className="inline-flex w-fit items-center gap-2 rounded-full bg-bg py-1 pl-1 pr-3 text-[12.5px] font-medium text-ink-soft ring-1 ring-inset ring-line">
-            <LogoMark size={20} label="School crest" />
+            <SchoolLogo url={found?.logoUrl} size={20} label="School crest" />
             {schoolLabel}
             {mode === "mock" && codeShown && <span className="rounded-full bg-marigold-soft px-1.5 text-[10.5px] font-semibold text-[#9A5B00]">mock lookup</span>}
           </span>

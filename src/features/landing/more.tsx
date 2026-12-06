@@ -9,10 +9,10 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, MapPin, Plus, RotateCw } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { AppIcon, IconTile } from "@/components/icons/app-icon";
+import { AppIcon, IconTile, type AppIconName } from "@/components/icons/app-icon";
 import { cn } from "@/lib/utils/cn";
 import { useTrialFacts } from "@/features/marketing/site-api";
-import { FAQS, FEATURE_PAGES, PROBLEMS, WITH_EVERY_MODULE } from "@/features/marketing/content";
+import { FAQS, FEATURE_PAGES, PLANS, PROBLEMS, WITH_EVERY_MODULE } from "@/features/marketing/content";
 import { SpotLink } from "@/features/marketing/back-nav";
 import { TiltCard, usePointerTilt } from "@/features/marketing/motion3d";
 import { ModulePreview } from "@/features/marketing/previews";
@@ -73,14 +73,18 @@ export function Problems() {
   );
 }
 
-/* ------------------------------------------------------------------ Everything included (under the module tiles) */
+/* ------------------------------------------------------------------ The five modules (one section; hands-on demos live on each feature page) */
 export function Included() {
   return (
-    <section id="included" aria-labelledby="included-title" className="scroll-mt-20 bg-ground pb-24 sm:pb-32">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+    <section id="modules" aria-labelledby="modules-title" className="relative scroll-mt-20 overflow-hidden bg-ground py-24 sm:py-32">
+      <div aria-hidden className="aurora pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2" />
+      <div className="relative mx-auto max-w-[1200px] px-5 sm:px-8">
         <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h2 id="included-title" className="max-w-[560px] text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[38px]">Everything included, in five modules.</h2>
-          <SpotLink href="/features" className="group inline-flex items-center gap-1 text-[14px] font-medium text-brand-700 hover:text-brand-800">See all features <ArrowRight className="icon-nudge h-4 w-4" /></SpotLink>
+          <div>
+            <h2 id="modules-title" className={cn(H2, "max-w-[620px]")}>Five modules. One connected school.</h2>
+            <p className="mt-4 max-w-[560px] text-[16px] leading-relaxed text-ink-muted">Mark a student absent and their own account, the reports and the principal&apos;s dashboard all update. Choose the modules your school needs; they share the same records.</p>
+          </div>
+          <SpotLink href="/features" className="group inline-flex shrink-0 items-center gap-1 text-[14px] font-medium text-brand-700 hover:text-brand-800">See all features <ArrowRight className="icon-nudge h-4 w-4" /></SpotLink>
         </Reveal>
         <Reveal className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {FEATURE_PAGES.map((m) => (
@@ -322,44 +326,144 @@ export function GetStartedSteps() {
   );
 }
 
-/* ------------------------------------------------------------------ Pricing */
+/* ------------------------------------------------------------------ Pricing (plans; quoted per school, no prices shown) */
+const QUOTE = "/get-started?kind=demo";
+
+function PlanCard({ plan, prev, compact }: { plan: (typeof PLANS)[number]; prev?: string; compact: boolean }) {
+  const mods = FEATURE_PAGES.filter((m) => plan.modules.includes(m.slug));
+  const dark = plan.popular;
+  return (
+    <TiltCard className="h-full rounded-[26px]" max={5}>
+      <div className={cn("relative flex h-full flex-col overflow-hidden rounded-[26px] p-6 [transform-style:preserve-3d] sm:p-7", dark ? "bg-brand-700 text-white shadow-lift" : "depth bg-surface")}>
+        {dark && <span aria-hidden className="dot-grid pointer-events-none absolute inset-0 opacity-[0.08]" />}
+        <div className="relative flex items-center justify-between [transform:translateZ(24px)]">
+          <p className={cn("text-[17px] font-semibold tracking-[-0.02em]", dark ? "text-white" : "text-ink")}>{plan.name}</p>
+          {plan.popular && <span className="rounded-full bg-marigold px-2.5 py-1 text-[11.5px] font-semibold text-ink">Recommended</span>}
+        </div>
+        <p className={cn("relative mt-2 min-h-[44px] text-[14px] leading-relaxed", dark ? "text-white/70" : "text-ink-muted")}>{plan.tagline}</p>
+        <div className="relative mt-5 flex items-baseline gap-2 [transform:translateZ(30px)]">
+          <span className={cn("text-[30px] font-semibold tracking-[-0.04em]", dark ? "text-white" : "text-ink")}>Custom quote</span>
+        </div>
+        <p className={cn("relative text-[12.5px]", dark ? "text-white/60" : "text-ink-muted")}>Yearly licence · {mods.length} modules</p>
+        <div className="relative mt-5 flex flex-wrap gap-1.5">
+          {mods.map((m) => (
+            <span key={m.slug} className={cn("inline-flex items-center gap-1.5 rounded-lg py-1 pl-1 pr-2 text-[12px] font-medium", dark ? "bg-white/10 text-white" : "bg-bg text-ink-soft")}>
+              <span className="rounded-md bg-white p-0.5"><IconTile name={m.icon} size="sm" /></span>{m.name.split(" &")[0]}
+            </span>
+          ))}
+        </div>
+        {!compact && (
+          <>
+            <p className={cn("relative mt-6 text-[12px] font-semibold uppercase tracking-[0.08em]", dark ? "text-marigold" : "text-brand-700")}>{prev ? `Everything in ${prev}, plus` : "Includes"}</p>
+            <ul className="relative mt-3 flex-1 space-y-2.5">
+              {plan.adds.map((t) => <li key={t} className={cn("flex gap-2.5 text-[14px] leading-relaxed", dark ? "text-white/85" : "text-ink-soft")}><Check className={cn("mt-[3px] h-4 w-4 shrink-0", dark ? "text-marigold" : "text-brand-600")} />{t}</li>)}
+            </ul>
+          </>
+        )}
+        <Link href={QUOTE} className={cn("group relative mt-7 inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[14.5px] font-medium transition-colors [transform:translateZ(20px)]", dark ? "bg-white text-ink hover:bg-surface-2" : "bg-brand-600 text-white shadow-button hover:bg-brand-700")}>
+          Get a quote <ArrowRight className="icon-nudge h-4 w-4" />
+        </Link>
+      </div>
+    </TiltCard>
+  );
+}
+
 export function PricingTiers({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
+      {PLANS.map((p, k) => <PlanCard key={p.name} plan={p} prev={k > 0 ? PLANS[k - 1].name : undefined} compact={compact} />)}
+    </div>
+  );
+}
+
+/** Free-trial strip shown above the plans. */
+export function TrialStrip() {
   const trial = useTrialFacts();
   const days = trial?.trialDays ?? 120;
-  const grace = trial?.readOnlyDaysAfterTrial ?? 30;
-  const tiers = [
-    {
-      name: "Free trial", price: `${days} days`, note: "No payment details needed",
-      points: ["Your own school with its school code", "Import students and staff", `After the trial: ${grace} days to view and export, then access pauses until you choose a plan`],
-      cta: ["Request a free trial", "/get-started?kind=trial"], primary: true,
-    },
-    {
-      name: "Yearly licence", price: "Talk to us", note: "Priced for your school",
-      points: ["The modules your school needs", "All your data carries over from the trial", "Accounts for admins, teachers and students"],
-      cta: ["Book a demo", "/get-started?kind=demo"], primary: false,
-    },
-    {
-      name: "Groups of schools", price: "Talk to us", note: "For trusts and chains",
-      points: ["Each school kept separate, with its own code", "Choose modules school by school", "One conversation for the whole group"],
-      cta: ["Contact us", "/get-started?kind=demo"], primary: false,
-    },
+  return (
+    <div className="depth flex flex-col items-start gap-4 rounded-[22px] bg-surface p-5 sm:flex-row sm:items-center sm:p-6">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-marigold-soft text-[#9A5B00]"><AppIcon name="spark" weight="fill" className="h-6 w-6" /></span>
+      <div className="flex-1">
+        <p className="text-[16px] font-semibold text-ink">Every plan starts with a {days}-day free trial</p>
+        <p className="mt-0.5 text-[14px] text-ink-muted">Your own school, the modules you ask for, and no payment details. Everything carries over when you choose a plan.</p>
+      </div>
+      <Link href="/get-started?kind=trial" className="group inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-brand-600 px-5 text-[14.5px] font-medium text-white shadow-button transition-colors hover:bg-brand-700">Request a free trial <ArrowRight className="icon-nudge h-4 w-4" /></Link>
+    </div>
+  );
+}
+
+/** Which modules each plan includes, plus what comes with every plan. */
+export function PlanComparison() {
+  return (
+    <div className="depth overflow-hidden rounded-[24px] bg-surface">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-left text-[14px]">
+          <thead>
+            <tr className="border-b border-line">
+              <th className="px-5 py-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Module</th>
+              {PLANS.map((p) => <th key={p.name} className={cn("px-4 py-4 text-center text-[14px] font-semibold", p.popular ? "bg-brand-50 text-brand-800" : "text-ink")}>{p.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {FEATURE_PAGES.map((m) => (
+              <tr key={m.slug} className="border-b border-line/70">
+                <td className="px-5 py-3.5">
+                  <SpotLink href={`/features/${m.slug}`} className="group inline-flex items-center gap-2.5 font-medium text-ink hover:text-brand-700"><IconTile name={m.icon} size="sm" />{m.name}</SpotLink>
+                </td>
+                {PLANS.map((p) => (
+                  <td key={p.name} className={cn("px-4 py-3.5 text-center", p.popular && "bg-brand-50/60")}>
+                    {p.modules.includes(m.slug)
+                      ? <span className="inline-grid h-6 w-6 place-items-center rounded-full bg-brand-600 text-white"><Check className="h-3.5 w-3.5" /><span className="sr-only">Included</span></span>
+                      : <span className="text-ink-muted/60" aria-label="Not included">—</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr><td colSpan={PLANS.length + 1} className="bg-ground px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">In every plan</td></tr>
+            {WITH_EVERY_MODULE.map((t) => (
+              <tr key={t} className="border-b border-line/70 last:border-0">
+                <td className="px-5 py-3 text-ink-soft">{t}</td>
+                {PLANS.map((p) => <td key={p.name} className={cn("px-4 py-3 text-center", p.popular && "bg-brand-50/60")}><Check className="mx-auto h-4 w-4 text-brand-600" /></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** Groups of schools: trusts and chains. */
+export function GroupsBand() {
+  const points: [AppIconName, string, string][] = [
+    ["academics", "A separate space for each school", "Every school has its own school code, accounts and data. One school never sees another's."],
+    ["settings", "Modules school by school", "A senior school can run Fees and Exams while a primary branch starts with registers and notices."],
+    ["reports", "One quote for the group", "We plan the rollout and the licence for all your schools together, in one conversation."],
   ];
   return (
-    <div className="grid gap-3 md:grid-cols-3">
-      {tiers.map((t) => (
-        <div key={t.name} className={cn("flex flex-col rounded-[24px] p-6", t.primary ? "bg-brand-700 text-white" : "bg-surface shadow-card")}>
-          <p className={cn("text-[15px] font-semibold", t.primary ? "text-white" : "text-ink")}>{t.name}</p>
-          <p className={cn("mt-3 text-[30px] font-semibold tracking-[-0.04em]", t.primary ? "text-white" : "text-ink")}>{t.price}</p>
-          <p className={cn("text-[13px]", t.primary ? "text-white/60" : "text-ink-muted")}>{t.note}</p>
-          {!compact && (
-            <ul className="mt-5 flex-1 space-y-2">
-              {t.points.map((p) => <li key={p} className={cn("flex gap-2 text-[13.5px] leading-relaxed", t.primary ? "text-white/80" : "text-ink-muted")}><Check className={cn("mt-[3px] h-3.5 w-3.5 shrink-0", t.primary ? "text-marigold" : "text-brand-600")} />{p}</li>)}
-            </ul>
-          )}
-          <Link href={t.cta[1]} className={cn("mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[14.5px] font-medium transition-colors", t.primary ? "bg-white text-ink hover:bg-surface-2" : "bg-brand-600 text-white shadow-button hover:bg-brand-700")}>{t.cta[0]}</Link>
+    <section className="mx-auto max-w-[1200px] px-5 sm:px-8">
+      <div className="relative overflow-hidden rounded-[32px] bg-brand-700 px-6 py-12 text-white sm:px-12 sm:py-14">
+        <span aria-hidden className="dot-grid pointer-events-none absolute inset-0 opacity-[0.08]" />
+        <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-marigold/20 blur-3xl" />
+        <div className="relative grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-marigold">For trusts and school chains</span>
+            <h2 className="mt-4 text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[40px]">Running more than one school?</h2>
+            <p className="mt-4 max-w-[420px] text-[15.5px] leading-relaxed text-white/75">Bring every branch onto Atrium, each kept separate and set up with the modules it needs.</p>
+            <Link href={QUOTE} className="group mt-7 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[14.5px] font-medium text-ink transition-colors hover:bg-surface-2">Plan it with our team <ArrowRight className="icon-nudge h-4 w-4" /></Link>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            {points.map(([icon, t, d]) => (
+              <li key={t} className="rounded-[20px] bg-white/[0.07] p-5 ring-1 ring-inset ring-white/10 backdrop-blur-sm">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white"><IconTile name={icon} size="sm" /></span>
+                <p className="mt-4 text-[15px] font-semibold">{t}</p>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/70">{d}</p>
+              </li>
+            ))}
+          </ul>
         </div>
-      ))}
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -367,8 +471,11 @@ export function PricingTeaser() {
   return (
     <section id="pricing" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 py-24 sm:px-8 sm:py-32">
       <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <h2 className={cn(H2, "max-w-[560px]")}>Free trial, then a yearly licence.</h2>
-        <p className="max-w-[380px] text-[16px] leading-relaxed text-ink-muted">Try Atrium with your own school first. <Link href="/pricing" className="font-medium text-brand-700 hover:text-brand-800">See pricing</Link></p>
+        <div>
+          <h2 className={cn(H2, "max-w-[620px]")}>Three plans. Start with a free trial.</h2>
+          <p className="mt-4 max-w-[520px] text-[16px] leading-relaxed text-ink-muted">Pick the modules your school needs. The yearly licence is quoted for your school&apos;s size.</p>
+        </div>
+        <SpotLink href="/pricing" className="group inline-flex shrink-0 items-center gap-1 text-[14px] font-medium text-brand-700 hover:text-brand-800">Compare plans <ArrowRight className="icon-nudge h-4 w-4" /></SpotLink>
       </Reveal>
       <Reveal className="mt-12"><PricingTiers compact /></Reveal>
     </section>

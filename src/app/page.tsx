@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { SET_PASSWORD_ROUTE, useSession } from "@/features/auth/session-provider";
 import { landingRouteFor } from "@/lib/permissions";
-import { Closing, Footer, HowItWorks, Modules, Roles, Security } from "@/features/landing/sections";
+import { Closing, Footer, HowItWorks, Roles, Security } from "@/features/landing/sections";
 import { Hero, LandingNav } from "@/features/landing/hero";
 import { useRestoreSpot } from "@/features/marketing/back-nav";
 import { CheckInHighlight, FaqSection, GetStartedSteps, Included, PricingTeaser, Problems } from "@/features/landing/more";
@@ -31,7 +31,6 @@ export default function LandingPage() {
         <Hero signedIn={signedIn} home={home} />
         <Problems />
         <HowItWorks />
-        <Modules />
         <Included />
         <CheckInHighlight />
         <Roles />

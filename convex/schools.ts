@@ -109,8 +109,9 @@ export const current = schoolQuery({
     if (!school) throw notFound("School");
     const settings = await getSchoolSettings(ctx, school._id);
     const { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation } = school;
+    const logoUrl = school.logoStorageId ? await ctx.storage.getUrl(school.logoStorageId) : null;
     return {
-      school: { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation },
+      school: { _id, name, shortName, slug, code, timezone, locale, currency, tagline, address, phone, email, website, affiliation, logoUrl },
       settings: {
         currentAcademicYearId: settings.currentAcademicYearId ?? null,
         workingDays: settings.workingDays,
@@ -141,6 +142,67 @@ export const updateProfile = schoolMutation({
     await writeAudit(ctx, {
       schoolId: ctx.actor.schoolId, actor: ctx.actor, action: "school.profile_updated",
       entity: { table: "schools", id: ctx.actor.schoolId }, summary: "Updated school profile", metadata: { fields: Object.keys(patch) },
+    });
+    return { ok: true };
+  },
+});
+
+/** Logo files: raster images only (an SVG can carry script), up to 2 MB. */
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+export const LOGO_REJECTED = "The logo must be a PNG, JPEG or WebP image up to 2 MB.";
+/** Why an uploaded file can't be a logo, or null when it can (from storage metadata). */
+export function logoUploadProblem(meta: { contentType?: string; size: number }): string | null {
+  return LOGO_TYPES.includes(meta.contentType ?? "") && meta.size > 0 && meta.size <= LOGO_MAX_BYTES ? null : LOGO_REJECTED;
+}
+
+/**
+ * School logo, step 2 of the upload: the browser has POSTed the image to a URL
+ * from files.generateUploadUrl and passes the storage id here. Type and size
+ * come from Convex's own storage metadata. The previous logo file is deleted.
+ */
+export const setLogo = schoolMutation({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, { storageId }) => {
+    requirePermission(ctx.actor, "settings:manage");
+    const meta = await ctx.db.system.get(storageId);
+    if (!meta) throw notFound("Uploaded file");
+    const problem = logoUploadProblem(meta);
+    if (problem) {
+      // Returned, not thrown: a throw would roll back this delete and leave the rejected file in storage.
+      await ctx.storage.delete(storageId);
+      return { ok: false as const, error: problem };
+    }
+    const school = await ctx.db.get(ctx.actor.schoolId);
+    if (!school) throw notFound("School");
+    if (school.logoStorageId === storageId) return { ok: true as const };
+    const inUse = await ctx.db.query("files").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
+    if (inUse) throw invalid("This upload is already used by another file.");
+    if (school.logoStorageId) {
+      try { await ctx.storage.delete(school.logoStorageId); } catch { /* already gone */ }
+    }
+    await ctx.db.patch(ctx.actor.schoolId, { logoStorageId: storageId });
+    await writeAudit(ctx, {
+      schoolId: ctx.actor.schoolId, actor: ctx.actor, action: "school.logo_updated",
+      entity: { table: "schools", id: ctx.actor.schoolId }, summary: "Changed the school logo",
+    });
+    return { ok: true as const };
+  },
+});
+
+/** Back to the default crest. */
+export const removeLogo = schoolMutation({
+  args: {},
+  handler: async (ctx) => {
+    requirePermission(ctx.actor, "settings:manage");
+    const school = await ctx.db.get(ctx.actor.schoolId);
+    if (!school) throw notFound("School");
+    if (!school.logoStorageId) return { ok: true };
+    try { await ctx.storage.delete(school.logoStorageId); } catch { /* already gone */ }
+    await ctx.db.patch(ctx.actor.schoolId, { logoStorageId: undefined });
+    await writeAudit(ctx, {
+      schoolId: ctx.actor.schoolId, actor: ctx.actor, action: "school.logo_removed",
+      entity: { table: "schools", id: ctx.actor.schoolId }, summary: "Removed the school logo",
     });
     return { ok: true };
   },

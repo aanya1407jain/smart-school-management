@@ -20,6 +20,10 @@ export type FeaturePage = {
   included: { title: string; text: string }[];
   outcomes: string[];
   faqs: { q: string; a: string }[];
+  /** How a school uses it, in order. */
+  steps: { title: string; text: string }[];
+  /** What each kind of account does with it. */
+  roles: { role: "Principal & office" | "Teachers" | "Students"; text: string }[];
 };
 
 export const FEATURE_PAGES: FeaturePage[] = [
@@ -42,6 +46,16 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Find any student and their class in a few seconds.",
       "See how many students are in each class without counting.",
       "Start the new session with promotions done in one sitting.",
+    ],
+    steps: [
+      { title: "Bring your students in", text: "Import the list you already have from Excel or CSV, or admit new students one by one." },
+      { title: "Place them in sections", text: "Each student joins a class and section for the year; roll numbers follow automatically." },
+      { title: "Carry them through the year", text: "Record transfers and withdrawals as they happen, then promote whole classes at session end." },
+    ],
+    roles: [
+      { role: "Principal & office", text: "Admit, enrol, transfer and promote students, keep their documents and see totals by class." },
+      { role: "Teachers", text: "See the students in the classes they teach." },
+      { role: "Students", text: "See their own profile and certificates from their account." },
     ],
     faqs: [
       { q: "Can we bring in our existing student list?", a: "Yes. Students are imported from an Excel or CSV spreadsheet." },
@@ -67,6 +81,16 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Find timetable clashes while planning, not on the first day of term.",
       "Students see the homework set for their class on their own phones.",
     ],
+    steps: [
+      { title: "Plan the week", text: "Build the timetable for every class; Atrium won't put a teacher in two rooms at once." },
+      { title: "Teach and assess", text: "Teachers set homework and enter marks for the subjects and classes they teach." },
+      { title: "Publish results", text: "Grades and report cards come from those marks, and students see them once the school publishes." },
+    ],
+    roles: [
+      { role: "Principal & office", text: "Set up subjects, exams and the timetable, and follow how marks entry is going." },
+      { role: "Teachers", text: "See their own week, set homework and enter marks for their own classes." },
+      { role: "Students", text: "See their timetable, homework and published results on their phone." },
+    ],
     faqs: [
       { q: "Can each teacher enter only their own marks?", a: "Yes. A teacher sees the classes and subjects they teach; the server refuses anything else." },
       { q: "Do students see their results?", a: "Yes, results are shown in the student's own account once the school publishes them." },
@@ -89,6 +113,16 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Today's attendance totals are ready as soon as the registers are marked.",
       "See which teachers have checked in from the school campus this morning.",
       "Spot students with low attendance before the month is over.",
+    ],
+    steps: [
+      { title: "Set your campus", text: "The principal saves the school's location once and chooses the radius that counts as on campus." },
+      { title: "Mark and check in", text: "Teachers take the class register in seconds and check themselves in from their phone." },
+      { title: "Review what's unusual", text: "Flagged check-ins and students with low attendance come to the principal to review." },
+    ],
+    roles: [
+      { role: "Principal & office", text: "See today's totals, review flagged check-ins and handle staff leave." },
+      { role: "Teachers", text: "Mark their class register and check in when they reach school." },
+      { role: "Students", text: "See their own attendance record." },
     ],
     faqs: [
       { q: "How does teacher check-in work?", a: "The teacher taps Check in on their phone. Atrium compares their location with the school's location and a radius the school sets, and asks for a selfie if the school requires one." },
@@ -115,6 +149,16 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Every payment has a numbered receipt you can find again.",
       "Students see their own fee balance in their account.",
     ],
+    steps: [
+      { title: "Set the fees", text: "Create fee structures by class, with instalments and concessions such as sibling discounts." },
+      { title: "Collect and receipt", text: "Record each payment and issue a numbered receipt you can find again." },
+      { title: "Follow up dues", text: "See balances and dues by class, with reminders for fees that are due." },
+    ],
+    roles: [
+      { role: "Principal & office", text: "Set fee structures, record payments and see collections and dues." },
+      { role: "Teachers", text: "Fee figures stay with the office and the principal." },
+      { role: "Students", text: "See their own fees, payments and balance." },
+    ],
     faqs: [
       { q: "Can students see what they owe?", a: "Yes. A student's account shows their own fees and balance." },
       { q: "Can we give concessions?", a: "Yes, concessions are part of the fee structure." },
@@ -135,6 +179,16 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Every student and teacher sees the notices meant for them.",
       "The principal sees today's figures without waiting for a report.",
       "Fewer figures copied between registers and sheets.",
+    ],
+    steps: [
+      { title: "Post once", text: "Write a notice or event for the whole school, for staff, or for particular classes." },
+      { title: "Everyone sees it", text: "It appears in the account of every person it is meant for, including students who were absent." },
+      { title: "See the school at a glance", text: "The principal's dashboard and reports come from the data the school already enters." },
+    ],
+    roles: [
+      { role: "Principal & office", text: "Post notices and events, and see the school's figures and reports." },
+      { role: "Teachers", text: "Read the notices and events meant for staff and for their classes." },
+      { role: "Students", text: "See the notices and events meant for them." },
     ],
     faqs: [
       { q: "Can a notice go to only some classes?", a: "Yes. A notice can go to the whole school, to staff or students, or to particular classes and sections." },
@@ -176,4 +230,49 @@ export const FAQS: { q: string; a: string }[] = [
   { q: "Do teachers need training?", a: "Each screen is built for one daily job, like taking the register or entering marks, and Ask Atrium (⌘K) finds any page by typing what you need." },
   { q: "Can we choose only some modules?", a: "Yes. Atrium is made of five modules, and each school is set up with the ones it needs." },
   { q: "What languages does it support?", a: "English today." },
+];
+
+/**
+ * Plans (pricing page). Bundles of the five modules; prices are quoted per
+ * school until they are approved, so no numbers appear on the site.
+ */
+export type Plan = {
+  name: string;
+  tagline: string;
+  modules: FeaturePage["slug"][];
+  /** "Everything in <previous>, plus …" */
+  adds: string[];
+  popular?: boolean;
+};
+
+export const PLANS: Plan[] = [
+  {
+    name: "Starter",
+    tagline: "The everyday basics: students, registers and notices.",
+    modules: ["students", "attendance", "administration"],
+    adds: ["Student records, admissions and promotions", "Class registers and staff attendance", "Teacher check-in with location and selfie", "Notices, events and the principal's dashboard"],
+  },
+  {
+    name: "Standard",
+    tagline: "Adds teaching: timetable, homework, exams and report cards.",
+    modules: ["students", "attendance", "administration", "academics"],
+    adds: ["Clash-free timetable", "Homework on students' phones", "Marks entry, results and report cards"],
+    popular: true,
+  },
+  {
+    name: "Complete",
+    tagline: "All five modules, including fees and receipts.",
+    modules: ["students", "attendance", "administration", "academics", "fees"],
+    adds: ["Fee structures and concessions", "Numbered receipts and dues by class", "Fee reminders and reports"],
+  },
+];
+
+/** Pricing questions (shown under the plans). */
+export const PRICING_FAQS: { q: string; a: string }[] = [
+  { q: "How is the yearly licence priced?", a: "By the plan, or the modules, your school chooses and its number of students. Tell us about your school and we'll send a quote." },
+  { q: "Do we pay anything during the trial?", a: "No. The trial is free and needs no payment details." },
+  { q: "What happens to our data when the trial ends?", a: "Nothing is lost. Moving to a licence keeps everything you set up. If you don't choose a plan, the school stays open to view and export for a while, then sign-in pauses." },
+  { q: "Can we change plans later?", a: "Yes. Modules can be added for your school at any time." },
+  { q: "We run several schools. How does that work?", a: "Each school gets its own space, school code and modules, and its data is kept separate. We quote for the group together." },
+  { q: "Can we take our data out?", a: "Yes. Students, teachers, Login IDs, attendance, fees and marks can be downloaded as Excel sheets by the school's administrators." },
 ];

@@ -19,10 +19,11 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import { useSession } from "@/features/auth/session-provider";
-import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, DataTable, DropdownContent, DropdownItem, DropdownMenu, DropdownTrigger, EmptyState, FormField, Input, Modal, PageHeader, Select, StatusBadge, Tabs, TabsContent, TabsList, useToast } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, DropdownContent, DropdownItem, DropdownMenu, DropdownTrigger, EmptyState, FormField, Input, Modal, PageHeader, Select, StatusBadge, Tabs, TabsContent, TabsList, useToast } from "@/components/ui";
 import { formatDate } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
 import { SetupCockpit, type CockpitStep } from "./setup-cockpit";
+import { ClassBoard } from "./class-board";
 import { NeedYear, Spinner, errText, type Klass, type Section, type Teacher, type Year } from "@/features/academics/workspace-kit";
 import { DemoSlot } from "@/lib/demo/demo-slot";
 import { contributionsTo, type AcademicsSetupCtx } from "@/lib/contributions";
@@ -62,6 +63,7 @@ function LiveAcademicsWorkspace() {
   const sectionList = sections ?? [];
   const counts: Record<string, number | undefined> = { subjects: status?.subjects ?? undefined, enrollments: status?.enrollment?.enrolled ?? undefined };
   const tabs: SetupTab[] = [
+    { value: "overview", label: "Overview", order: 0, Content: ({ ctx }: { ctx: AcademicsSetupCtx }) => <ClassBoard year={ctx.year} classes={ctx.classes} sections={ctx.sections} has={has} openTab={openTab} /> },
     { value: "years", label: "Academic years", order: 10, count: years?.length, Content: () => <YearsTab years={years ?? []} /> },
     { value: "classes", label: "Classes & sections", order: 20, count: sectionList.length, Content: ({ ctx }: { ctx: AcademicsSetupCtx }) => (ctx.year ? <ClassesTab year={ctx.year} classes={classes ?? []} sections={ctx.sections} teachers={ctx.teachers} autoOpen={ctx.action === "add-class"} /> : <NeedYear />) },
     ...parts.flatMap((c) => c.tabs.map((t) => ({ ...t, count: counts[t.value] }))),
@@ -127,7 +129,7 @@ function LiveAcademicsWorkspace() {
       />
 
       {!activeYear && (
-        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+        <div role="status" className="rounded-2xl bg-marigold-soft px-4 py-3 text-[13px] text-[#7A4800] ring-1 ring-inset ring-marigold/30">
           {years.length === 0
             ? "No academic year exists yet. Create one in Academic years and make it current to start setting up classes and sections."
             : "The school has no current academic year. Choose a year above, or make one current in Academic years."}
@@ -144,7 +146,7 @@ function LiveAcademicsWorkspace() {
         enrollment={enrollment ? { enrolled: enrollment.enrolled, active: enrollment.activeRecords } : null}
       />
 
-      <div id="academics-tabs" className="scroll-mt-20">
+      <div id="academics-tabs" className="scroll-mt-20 rounded-[24px] bg-surface p-4 ring-1 ring-inset ring-line/70 shadow-[0_1px_2px_rgb(17_19_24/0.04),0_16px_36px_-24px_rgb(11_52_44/0.3)] sm:p-5">
         <Tabs value={current} onValueChange={(t) => changeTab(t)}>
           <TabsList variant="underline" items={tabs.map(({ value, label, count }) => ({ value, label, ...(count !== undefined ? { count } : {}) }))} />
           <TabsContent value={current}><Current.Content ctx={ctx} /></TabsContent>
@@ -184,17 +186,29 @@ function YearsTab({ years }: { years: Year[] }) {
     <Card>
       <CardHeader title="Academic years" description="Only one year is current at a time. Attendance, admissions, fees and the portals use the current year." action={<Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> New year</Button>} />
       <div className="p-5">
-        <DataTable
-          rows={years}
-          getRowId={(y) => y._id}
-          empty={<EmptyState title="No academic years yet" />}
-          columns={[
-            { key: "name", header: "Year", primary: true, cell: (y) => <span className="font-semibold text-ink">{y.name}</span> },
-            { key: "dates", header: "Duration", cell: (y) => `${formatDate(y.startDate)} – ${formatDate(y.endDate)}` },
-            { key: "status", header: "Status", cell: (y) => (y.isCurrent ? <Badge tone="teal" dot>Current</Badge> : <StatusBadge status={y.status === "planned" ? "upcoming" : y.status === "closed" ? "archived" : y.status} />) },
-          ]}
-          rowActions={(y) => (!y.isCurrent && y.status !== "closed" ? <Button size="sm" variant="soft" onClick={() => setMakeCurrent(y)}>Make current</Button> : null)}
-        />
+        {years.length === 0 ? <EmptyState title="No academic years yet" description="Create the first year to start setting up classes and sections." /> : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {[...years].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((y) => {
+              const done = yearProgress(y.startDate, y.endDate);
+              return (
+                <li key={y._id} className={cn("relative overflow-hidden rounded-2xl p-4 ring-1 ring-inset transition-shadow hover:shadow-lift", y.isCurrent ? "bg-brand-50/70 ring-brand-500/25" : "bg-surface ring-line")}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">{y.name}</p>
+                      <p className="mt-0.5 text-[12.5px] text-ink-muted">{formatDate(y.startDate)} – {formatDate(y.endDate)}</p>
+                    </div>
+                    {y.isCurrent ? <Badge tone="teal" dot>Current</Badge> : <StatusBadge status={y.status === "planned" ? "upcoming" : y.status === "closed" ? "archived" : y.status} />}
+                  </div>
+                  <div className="mt-4 flex items-center gap-3">
+                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden><span className={cn("block h-full rounded-full", y.isCurrent ? "bg-brand-600" : "bg-ink-muted/40")} style={{ width: `${done}%` }} /></span>
+                    <span className="figures w-24 text-right text-[12px] text-ink-muted">{done === 0 ? "Not started" : done === 100 ? "Finished" : `${done}% through`}</span>
+                  </div>
+                  {!y.isCurrent && y.status !== "closed" && <Button size="sm" variant="soft" className="mt-3" onClick={() => setMakeCurrent(y)}>Make current</Button>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       <Modal open={open} onOpenChange={setOpen} title="Create academic year" size="sm"
@@ -263,9 +277,9 @@ function ClassesTab({ year, classes, sections, teachers, autoOpen = false }: { y
           {sorted.map((c) => {
             const classSections = sections.filter((s) => s.classId === c._id);
             return (
-              <Card key={c._id}>
+              <Card key={c._id} className="overflow-hidden transition-shadow duration-200 hover:shadow-lift">
                 <CardHeader
-                  title={c.name}
+                  title={<span className="flex items-center gap-2.5"><span className="figures grid h-8 min-w-8 place-items-center rounded-lg bg-brand-50 px-1.5 text-[13px] font-semibold text-brand-700">{c.level}</span>{c.name}</span>}
                   description={`${classSections.length} section(s) in ${year.name}`}
                   action={
                     <div className="flex gap-1.5">
@@ -275,13 +289,23 @@ function ClassesTab({ year, classes, sections, teachers, autoOpen = false }: { y
                   }
                 />
                 {classSummaries.map((S, i) => <S key={i} year={year} klass={c} />)}
-                <ul className="grid grid-cols-1 gap-2.5 p-5 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                   {classSections.map((s) => (
-                    <li key={s._id} className="rounded-xl border border-line/70 bg-alabaster/50 p-3.5">
-                      <p className="text-lg font-semibold text-sapphire">{s.displayName}</p>
-                      <p className="text-[12.5px] text-ink-muted">Room: {s.room ?? "—"} · Capacity: {s.capacity ?? "—"}</p>
-                      <label className="mt-2 block text-[11.5px] font-medium uppercase tracking-wide text-ink-muted" htmlFor={`ct-${s._id}`}>Class teacher</label>
-                      <Select id={`ct-${s._id}`} value={s.classTeacherId ?? ""} onChange={(e) => changeClassTeacher(s, e.target.value)} className="mt-1 h-9 text-[13px]">
+                    <li key={s._id} className="group rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-11 min-w-11 place-items-center rounded-xl bg-brand-600 px-2 text-[15px] font-semibold text-white shadow-button transition-transform duration-200 group-hover:-rotate-3">{s.displayName}</span>
+                        <div className="flex flex-wrap gap-1.5 text-[11.5px] font-medium text-ink-soft">
+                          <span className="rounded-md bg-bg px-2 py-0.5">Room {s.room ?? "—"}</span>
+                          <span className="rounded-md bg-bg px-2 py-0.5">Capacity {s.capacity ?? "—"}</span>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center gap-2">
+                        {s.classTeacherId
+                          ? <Avatar name={teachers.find((t) => t.teacherId === s.classTeacherId)?.name ?? "Teacher"} size="xs" />
+                          : <span className="grid h-6 w-6 place-items-center rounded-full bg-marigold-soft text-[11px] font-semibold text-[#9A5B00]">?</span>}
+                        <label className="text-[11.5px] font-medium uppercase tracking-wide text-ink-muted" htmlFor={`ct-${s._id}`}>Class teacher</label>
+                      </div>
+                      <Select id={`ct-${s._id}`} value={s.classTeacherId ?? ""} onChange={(e) => changeClassTeacher(s, e.target.value)} className="mt-1.5 h-9 text-[13px]">
                         <option value="">— None —</option>
                         {teachers.map((t) => <option key={t.teacherId} value={t.teacherId}>{t.name}</option>)}
                       </Select>
@@ -363,4 +387,13 @@ function AddSectionModal({ year, klass, onClose }: { year: Year; klass: Klass; o
       </div>
     </Modal>
   );
+}
+
+/** How far through the year today is, 0–100 (by date). */
+function yearProgress(start: string, end: string): number {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today <= start) return 0;
+  if (today >= end) return 100;
+  const span = Date.parse(end) - Date.parse(start);
+  return span > 0 ? Math.round(((Date.parse(today) - Date.parse(start)) / span) * 100) : 0;
 }

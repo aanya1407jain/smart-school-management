@@ -28,9 +28,31 @@ function redirectToLogin(request: NextRequest) {
   return NextResponse.redirect(url);
 }
 
+/**
+ * Speed: the session check is LOCAL. Convex Auth has already refreshed the
+ * access token (a JWT) before this handler runs, so a token that is present and
+ * not expired means a signed-in visitor. The previous check asked the Convex
+ * deployment over the network (auth:isAuthenticated) on every protected page
+ * load, which added a full round trip (~0.4 s from India to the dev region) to
+ * each click. This gate only decides whether to send the page shell: every
+ * Convex function still verifies the token's signature and the session itself,
+ * so a forged or revoked token gets an empty shell that signs itself out.
+ */
+function hasLiveToken(token: string | undefined): boolean {
+  if (!token) return false;
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return false;
+    const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(payload.length / 4) * 4, "="))) as { exp?: number };
+    return typeof json.exp === "number" && json.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 const convexAuth = process.env.NEXT_PUBLIC_CONVEX_URL
   ? convexAuthNextjsMiddleware(async (request, { convexAuth: auth }) => {
-      if (isProtectedRoute(request) && !(await auth.isAuthenticated())) return redirectToLogin(request);
+      if (isProtectedRoute(request) && !hasLiveToken(await auth.getToken())) return redirectToLogin(request);
     })
   : null;
 
