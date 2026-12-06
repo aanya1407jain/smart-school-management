@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarRange, Database, Upload } from "lucide-react";
+import { CalendarRange, Database } from "lucide-react";
 import type { SchoolSettings } from "@/types/core";
 import { requireDemo, type SchoolInfoInput } from "@/lib/demo/runtime";
 import { useQuery, type QueryState } from "@/lib/hooks/use-query";
@@ -11,7 +11,7 @@ import { api } from "@convex/_generated/api";
 import { useSession } from "@/features/auth/session-provider";
 import { Button, Card, CardHeader, Checkbox, ConfirmDialog, FormField, FormSection, Input, LinkButton, PageHeader, QueryView, Tabs, TabsContent, TabsList, useToast, Badge } from "@/components/ui";
 import { FormError } from "@/features/shared/form-error";
-import { LogoMark } from "@/components/brand/logo";
+import { SchoolLogoUpload } from "./school-logo-upload";
 import { formatDate } from "@/lib/utils/dates";
 import { useMemo } from "react";
 import { useSchoolLifecycle } from "@/features/school-lifecycle/lifecycle";
@@ -175,13 +175,7 @@ function SchoolInfo({ initial }: { initial: SchoolInfoInput }) {
   return (
     <Card className="space-y-7 p-5 sm:p-7">
       <FormSection title="School logo" description="Shown on the splash screen, login, sidebar and receipts.">
-        <div className="flex items-center gap-4 sm:col-span-2">
-          <div className="grid h-20 w-20 place-items-center rounded-2xl border border-line bg-alabaster"><LogoMark size={56} /></div>
-          <div>
-            <Button variant="outline" disabled title="Available once file storage is connected"><Upload className="h-4 w-4" /> Upload new logo</Button>
-            <p className="mt-1.5 text-[12.5px] text-ink-muted">Logo upload will be enabled with file storage in the next stage.</p>
-          </div>
-        </div>
+        <SchoolLogoUpload live={live} />
       </FormSection>
       <FormSection title="Identity">
         {field("name", "School name")}

@@ -10,7 +10,7 @@ export const academicsUi: ModuleUiContributions = {
   academicsSetup: {
     order: 0,
     tabs: [
-      { value: "setup", label: "Overview", order: 0, Content: PacingOverviewTab },
+      { value: "setup", label: "Curriculum pacing", order: 60, Content: PacingOverviewTab },
       { value: "subjects", label: "Subjects", order: 30, Content: SubjectsSetupTab },
       { value: "assignments", label: "Teacher assignments", order: 50, Content: AssignmentsSetupTab },
     ],

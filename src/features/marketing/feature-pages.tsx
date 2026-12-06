@@ -2,9 +2,11 @@
 /** /features and /features/[module] (MARKETING_SITE.md §5). */
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import { cn } from "@/lib/utils/cn";
 import { AppIcon, IconTile } from "@/components/icons/app-icon";
 import { Reveal } from "@/features/landing/bits";
 import { CheckInCard, FaqList } from "@/features/landing/more";
+import { AttendanceToy, FeeReceiptMini, GradeBarsMini, HomeworkMini, TimetableMini } from "@/features/landing/sections";
 import { CtaBand, MarketingShell, PageIntro, TrialButtons } from "./marketing-shell";
 import { BackButton, SpotLink, useRestoreSpot } from "./back-nav";
 import { FEATURE_PAGES, WITH_EVERY_MODULE, type FeaturePage } from "./content";
@@ -21,6 +23,98 @@ const PROMPTS: Record<FeaturePage["slug"], string> = {
 };
 
 const H2 = "text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[38px]";
+
+const ROLE_ICON = { "Principal & office": "reports", Teachers: "teachers", Students: "students" } as const;
+
+/** Hands-on pieces of the module (illustrative, in the browser only). */
+function TryIt({ slug }: { slug: FeaturePage["slug"] }) {
+  const panels: { title: string; hint: string; node: React.ReactNode }[] =
+    slug === "attendance" ? [{ title: "Class register · 8-B", hint: "Tap a student to change present, absent or late.", node: <AttendanceToy /> }]
+    : slug === "academics" ? [
+      { title: "This week · 8-B", hint: "The red line is now.", node: <TimetableMini /> },
+      { title: "Homework", hint: "Tick one off, like a student would.", node: <HomeworkMini /> },
+      { title: "Unit Test 2 · grades", hint: "From the marks teachers entered.", node: <GradeBarsMini /> },
+    ]
+    : slug === "fees" ? [{ title: "A numbered receipt", hint: "Every payment gets one you can find again.", node: <FeeReceiptMini /> }]
+    : [];
+  if (panels.length === 0) return null;
+  return (
+    <section className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8">
+      <Reveal>
+        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <h2 className={H2}>Try it</h2>
+          <p className="text-[13px] text-ink-muted">Illustrative data. Nothing here is saved.</p>
+        </div>
+        <div className={cn("mt-8 grid gap-4", panels.length > 1 ? "lg:grid-cols-3" : "lg:grid-cols-[1.2fr_1fr]")}>
+          {panels.map((pn) => (
+            <TiltCard key={pn.title} className="h-full rounded-[24px]" max={4}>
+              <div className="depth flex h-full flex-col rounded-[24px] bg-surface p-5 sm:p-6">
+                <p className="text-[15px] font-semibold text-ink">{pn.title}</p>
+                <p className="mt-1 text-[13px] text-ink-muted">{pn.hint}</p>
+                <div className="mt-5 flex-1">{pn.node}</div>
+              </div>
+            </TiltCard>
+          ))}
+          {panels.length === 1 && (
+            <div className="relative flex flex-col justify-center overflow-hidden rounded-[24px] bg-brand-700 p-6 text-white sm:p-8">
+              <span aria-hidden className="dot-grid pointer-events-none absolute inset-0 opacity-[0.08]" />
+              <p className="relative text-[12px] font-semibold uppercase tracking-[0.08em] text-marigold">In your school</p>
+              <ul className="relative mt-4 space-y-3">
+                {featurePageOutcomes(slug).map((o) => <li key={o} className="flex gap-2.5 text-[15px] leading-relaxed text-white/85"><Check className="mt-[4px] h-4 w-4 shrink-0 text-marigold" />{o}</li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+const featurePageOutcomes = (slug: FeaturePage["slug"]) => FEATURE_PAGES.find((p) => p.slug === slug)?.outcomes ?? [];
+
+/** How a school uses the module: three connected steps. */
+function HowSteps({ page }: { page: FeaturePage }) {
+  return (
+    <section className="relative overflow-hidden bg-ground py-16 sm:py-20">
+      <div aria-hidden className="aurora pointer-events-none absolute -top-48 left-1/2 h-[460px] w-[820px] -translate-x-1/2" />
+      <div className="relative mx-auto max-w-[1200px] px-5 sm:px-8">
+        <Reveal>
+          <h2 className={H2}>How it works</h2>
+          <ol className="relative mt-10 grid gap-4 md:grid-cols-3">
+            <span aria-hidden className="absolute left-[16%] right-[16%] top-5 hidden h-[3px] rounded-full bg-gradient-to-r from-brand-600 via-brand-400 to-marigold md:block" />
+            {page.steps.map((st, k) => (
+              <li key={st.title} className="relative flex flex-col items-center text-center">
+                <span className="figures relative z-[1] grid h-10 w-10 place-items-center rounded-full bg-brand-600 text-[15px] font-semibold text-white ring-[6px] ring-ground">{k + 1}</span>
+                <div className="depth mt-5 w-full flex-1 rounded-[22px] bg-surface p-6 text-left transition-transform duration-300 hover:-translate-y-1">
+                  <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">{st.title}</p>
+                  <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">{st.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/** What principals, teachers and students each do with it. */
+function Roles({ page }: { page: FeaturePage }) {
+  return (
+    <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 sm:py-20">
+      <Reveal>
+        <h2 className={H2}>Who uses it</h2>
+        <div className="mt-8 grid gap-3 md:grid-cols-3">
+          {page.roles.map((r) => (
+            <div key={r.role} className="depth rounded-[22px] bg-surface p-6">
+              <div className="flex items-center gap-3"><IconTile name={ROLE_ICON[r.role]} size="md" /><p className="text-[16px] font-semibold text-ink">{r.role}</p></div>
+              <p className="mt-3 text-[14.5px] leading-relaxed text-ink-muted">{r.text}</p>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+    </section>
+  );
+}
 
 export function FeaturesOverview() {
   useRestoreSpot();
@@ -97,12 +191,15 @@ export function FeatureModulePage({ page }: { page: FeaturePage }) {
         <p className="mt-3 text-center text-[12px] text-ink-muted">Illustrative data from a demo school.</p>
       </ScrollTilt>
 
+      <div className="h-16 sm:h-20" />
+      <HowSteps page={page} />
+
       <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8">
         <Reveal>
           <h2 className={H2}>What&apos;s included</h2>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {page.included.map((f) => (
-              <div key={f.title} className="rounded-[22px] bg-surface p-5 shadow-card transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+              <div key={f.title} className="depth rounded-[22px] bg-surface p-5 transition-transform duration-200 hover:-translate-y-0.5">
                 <p className="flex items-center gap-2.5 text-[15.5px] font-semibold text-ink"><span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-600 text-white"><Check className="h-4 w-4" /></span>{f.title}</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-ink-muted">{f.text}</p>
               </div>
@@ -110,6 +207,8 @@ export function FeatureModulePage({ page }: { page: FeaturePage }) {
           </div>
         </Reveal>
       </section>
+
+      <TryIt slug={page.slug} />
 
       {page.slug === "attendance" && (
         <section className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8">
@@ -122,6 +221,8 @@ export function FeatureModulePage({ page }: { page: FeaturePage }) {
           </Reveal>
         </section>
       )}
+
+      <Roles page={page} />
 
       <section className="bg-ground py-16 sm:py-20">
         <div className="mx-auto max-w-[1200px] px-5 sm:px-8">

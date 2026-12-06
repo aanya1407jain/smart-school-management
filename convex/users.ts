@@ -73,6 +73,8 @@ async function buildViewer(ctx: QueryCtx, actor: Actor) {
     modules: enabledList(await moduleStateOf(ctx, actor.schoolId)),
     school: {
       _id: school._id, name: school.name, shortName: school.shortName, slug: school.slug, timezone: school.timezone, locale: school.locale, currency: school.currency,
+      /** The school's uploaded logo (Settings → School logo); null shows the default crest. */
+      logoUrl: school.logoStorageId ? await ctx.storage.getUrl(school.logoStorageId) : null,
       /**
        * Trial / licence / read-only state (model/schoolLifecycle.ts) for banners and
        * disabled save buttons. UI only — every mutation re-checks on the server.

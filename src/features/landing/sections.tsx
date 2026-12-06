@@ -103,21 +103,8 @@ export function HowItWorks() {
   );
 }
 
-/* ------------------------------------------------------------------ 2. Modules bento (interactive miniatures) */
-function Tile({ className, title, text, icon, tint, children }: { className?: string; title: string; text: string; icon: AppIconName; tint: string; children: React.ReactNode }) {
-  return (
-    <div className={cn("group relative flex flex-col overflow-hidden rounded-[24px] bg-surface p-5 shadow-card sm:p-6", className)}>
-      <div className="flex items-center gap-2.5">
-        <IconTile name={icon} size="md" />
-        <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-ink">{title}</h3>
-      </div>
-      <p className="mt-2 max-w-[360px] text-[14px] leading-relaxed text-ink-muted">{text}</p>
-      <div className="mt-5 flex-1">{children}</div>
-    </div>
-  );
-}
-
-function AttendanceToy() {
+/* ------------------------------------------------------------------ 2. Hands-on demos (feature pages: "Try it") */
+export function AttendanceToy() {
   const names = ["Aarav", "Diya", "Kabir", "Ira", "Vivaan", "Anaya", "Reyansh", "Myra"];
   const [st, setSt] = useState<string[]>(["P", "P", "L", "A", "P", "P", "P", "P"]);
   const cycle = (k: number) => setSt((s) => s.map((v, j) => (j === k ? (v === "P" ? "A" : v === "A" ? "L" : "P") : v)));
@@ -138,7 +125,7 @@ function AttendanceToy() {
   );
 }
 
-function TimetableMini() {
+export function TimetableMini() {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
   const cells: [string, string][] = [["Maths", "bg-cobalt-soft text-cobalt-deep"], ["Science", "bg-[#E8F7EE] text-[#157F3C]"], ["English", "bg-[#FFF1E8] text-[#B4490B]"], ["Hindi", "bg-[#F1ECFF] text-[#5B3FD6]"], ["Sports", "bg-marigold-soft text-[#9A5B00]"]];
   return (
@@ -152,7 +139,7 @@ function TimetableMini() {
   );
 }
 
-function HomeworkMini() {
+export function HomeworkMini() {
   const [done, setDone] = useState<boolean[]>([true, false, false]);
   const items = ["Fractions worksheet 4.2", "Read chapter 6, Our Environment", "Essay: A day without phones"];
   return (
@@ -169,35 +156,23 @@ function HomeworkMini() {
   );
 }
 
-export function Modules() {
+export function FeeReceiptMini() {
   return (
-    <section id="modules" className="scroll-mt-20 bg-ground py-24 sm:py-32">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-        <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h2 className="max-w-[560px] text-[36px] font-semibold leading-[1.05] tracking-[-0.045em] text-ink sm:text-[46px]">Every daily job, built in and connected.</h2>
-          <p className="max-w-[380px] text-[16px] leading-relaxed text-ink-muted">Mark a student absent and the student&apos;s own account, the report and the principal&apos;s dashboard all update. Nothing to copy twice.</p>
-        </Reveal>
-        <Reveal className="mt-12 grid gap-3 md:grid-cols-6 [&>*]:min-w-0">
-          <Tile className="md:col-span-3" title="Attendance" text="A register that takes ten seconds. Late, absent and leave are one tap each." icon="attendance" tint="bg-[#E8F7EE] text-[#157F3C]"><AttendanceToy /></Tile>
-          <Tile className="md:col-span-3" title="Fees & receipts" text="Collect, issue a numbered receipt, see who is overdue by class." icon="fees" tint="bg-marigold-soft text-[#9A5B00]">
-            <div className="rounded-2xl border border-dashed border-line-strong bg-surface-2 p-4 font-mono text-[12px]">
-              <div className="flex justify-between text-ink-muted"><span>Receipt AA/26-27/0412</span><span>14 Nov</span></div>
-              <div className="mt-3 space-y-1 text-ink-soft"><div className="flex justify-between"><span>Tuition, Term 2</span><span>₹10,800</span></div><div className="flex justify-between"><span>Transport</span><span>₹2,400</span></div><div className="flex justify-between text-pd-ok"><span>Sibling concession</span><span>−₹800</span></div></div>
-              <div className="mt-3 flex justify-between border-t border-line pt-2 text-[13px] font-semibold text-ink"><span>Paid by UPI</span><span>₹12,400</span></div>
-            </div>
-          </Tile>
-          <Tile className="md:col-span-2" title="Timetable" text="Clash-free weeks for every class and teacher." icon="timetable" tint="bg-[#E9F3FF] text-[#1F5FBF]"><TimetableMini /></Tile>
-          <Tile className="md:col-span-2" title="Homework" text="Set it once, students see it on their phones." icon="homework" tint="bg-[#FFEDEE] text-[#B4232A]"><HomeworkMini /></Tile>
-          <Tile className="md:col-span-2" title="Exams & report cards" text="Marks in, grades and report cards out." icon="exams" tint="bg-[#F1ECFF] text-[#5B3FD6]">
-            <div className="flex h-28 items-end gap-2">
-              {[["A1", 34], ["A2", 52], ["B1", 70], ["B2", 46], ["C1", 24]].map(([g, h], k) => (
-                <div key={g as string} className="flex h-full flex-1 flex-col items-center justify-end gap-1"><div className="w-full origin-bottom animate-[grow-y_.8s_cubic-bezier(.2,.8,.2,1)_both] rounded-lg bg-[#7C63F0]" style={{ height: `${h}%`, animationDelay: `${k * 60}ms` }} /><span className="text-[11px] font-medium text-ink-muted">{g}</span></div>
-              ))}
-            </div>
-          </Tile>
-        </Reveal>
-      </div>
-    </section>
+    <div className="rounded-2xl border border-dashed border-line-strong bg-surface-2 p-4 font-mono text-[12px]">
+      <div className="flex justify-between text-ink-muted"><span>Receipt AA/26-27/0412</span><span>14 Nov</span></div>
+      <div className="mt-3 space-y-1 text-ink-soft"><div className="flex justify-between"><span>Tuition, Term 2</span><span>₹10,800</span></div><div className="flex justify-between"><span>Transport</span><span>₹2,400</span></div><div className="flex justify-between text-pd-ok"><span>Sibling concession</span><span>−₹800</span></div></div>
+      <div className="mt-3 flex justify-between border-t border-line pt-2 text-[13px] font-semibold text-ink"><span>Paid by UPI</span><span>₹12,400</span></div>
+    </div>
+  );
+}
+
+export function GradeBarsMini() {
+  return (
+    <div className="flex h-28 items-end gap-2">
+      {[["A1", 34], ["A2", 52], ["B1", 70], ["B2", 46], ["C1", 24]].map(([g, h], k) => (
+        <div key={g as string} className="flex h-full flex-1 flex-col items-center justify-end gap-1"><div className="w-full origin-bottom animate-[grow-y_.8s_cubic-bezier(.2,.8,.2,1)_both] rounded-lg bg-[#7C63F0]" style={{ height: `${h}%`, animationDelay: `${k * 60}ms` }} /><span className="text-[11px] font-medium text-ink-muted">{g}</span></div>
+      ))}
+    </div>
   );
 }
 

@@ -7,6 +7,7 @@ import { landingRouteFor } from "@/lib/permissions";
 import { LandingNav } from "@/features/landing/hero";
 import { Footer } from "@/features/landing/sections";
 import { cn } from "@/lib/utils/cn";
+import { IconTile, type AppIconName } from "@/components/icons/app-icon";
 
 export function MarketingShell({ children }: { children: React.ReactNode }) {
   const { status, user } = useSession();
@@ -20,10 +21,26 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Module icons floating at different depths beside a page title (decorative; hidden on small screens). */
+const FLOATERS: [AppIconName, string, string][] = [
+  ["attendance", "left-[7%] top-[22%]", "0s"],
+  ["fees", "left-[13%] top-[62%]", "1.2s"],
+  ["exams", "right-[8%] top-[26%]", "0.6s"],
+  ["students", "right-[14%] top-[64%]", "1.8s"],
+];
+
 export function PageIntro({ eyebrow, title, text, children, className }: { eyebrow?: React.ReactNode; title: React.ReactNode; text?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   return (
     <section className={cn("relative overflow-hidden", className)}>
-      <div aria-hidden className="dot-grid pointer-events-none absolute inset-x-0 top-0 h-[420px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+      <div aria-hidden className="aurora pointer-events-none absolute -top-56 left-1/2 h-[520px] w-[1000px] -translate-x-1/2" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[220px] overflow-hidden"><div className="grid-floor absolute inset-x-[-20%] top-0 h-[420px]" /></div>
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden [perspective:900px] lg:block">
+        {FLOATERS.map(([icon, pos, delay], k) => (
+          <span key={icon} className={cn("absolute", pos)} style={{ transform: `rotateY(${k % 2 ? -18 : 18}deg) rotateX(8deg)` }}>
+            <span className="float-y block rounded-2xl bg-surface p-2 shadow-lift" style={{ animationDelay: delay }}><IconTile name={icon} size="md" /></span>
+          </span>
+        ))}
+      </div>
       <div className="relative mx-auto max-w-[1200px] px-5 pb-12 pt-14 text-center sm:px-8 sm:pt-20">
         {eyebrow && <div className="mb-5 flex justify-center">{eyebrow}</div>}
         <h1 className="mx-auto max-w-[820px] text-[40px] font-semibold leading-[1.04] tracking-[-0.05em] text-ink sm:text-[56px]">{title}</h1>

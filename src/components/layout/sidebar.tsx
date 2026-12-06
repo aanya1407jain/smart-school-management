@@ -5,7 +5,7 @@ import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useSession } from "@/features/auth/session-provider";
 import { getNavigationForUser, ROLE_LABELS } from "@/lib/permissions";
-import { LogoMark } from "@/components/brand/logo";
+import { SchoolLogo } from "@/components/brand/school-logo";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils/cn";
 import { AppIcon, IconTile } from "@/components/icons/app-icon";
@@ -38,7 +38,7 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle, idPref
   return (
     <div className="flex h-full flex-col bg-ground text-ink">
       <div className={cn("flex items-center gap-2.5 px-4 pb-3 pt-4", collapsed && "justify-center px-0", onNavigate && "pr-14")}>
-        <LogoMark size={32} label={`${school?.name ?? "School"} crest`} />
+        <SchoolLogo url={live ? viewer?.school.logoUrl : null} size={32} label={`${school?.name ?? "School"} crest`} />
         {!collapsed && (
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-[14px] font-semibold tracking-[-0.015em] text-ink">{school?.name ?? " "}</p>

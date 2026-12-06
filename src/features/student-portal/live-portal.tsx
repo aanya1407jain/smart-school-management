@@ -8,12 +8,14 @@
  */
 import { type ReactNode } from "react";
 import Link from "next/link";
-import { Bell, FileText, GraduationCap, Hash, IdCard, School, UserRound, UsersRound } from "lucide-react";
+import { Bell, FileText, GraduationCap, Hash, IdCard, Lock, School, UsersRound } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useSchoolQuery } from "@/lib/convex/membership";
 import { useActiveStudentId, useSession } from "@/features/auth/session-provider";
-import { Badge, Card, CardBody, CardHeader, EmptyState, LoadingState, PageHeader, StatCard, StatusBadge } from "@/components/ui";
+import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, LoadingState, PageHeader, StatCard, StatusBadge } from "@/components/ui";
+import { InfoTile, ProfileHero, ProfilePanel } from "@/features/profile/profile-hero";
+import { ProfileWorkspace } from "@/features/profile/profile-workspace";
 import { ROLE_LABELS, getNavigationForUser } from "@/lib/permissions";
 import { formatDate, todayISO } from "@/lib/utils/dates";
 import { LiveEventsPanel } from "@/features/notices/events-live";
@@ -124,21 +126,25 @@ export function LiveStudentProfile() {
   if (p === undefined) return <LoadingState variant="page" label="Loading your profile" />;
   return (
     <div className="mx-auto max-w-5xl space-y-5" data-testid="live-student-profile">
-      <PageHeader title="Profile" description="Your account and the school record the office keeps for you. Your password is set by your school. If you forget it, ask your School Admin to reset it." />
-      <div className="grid grid-cols-1 gap-5">
-        <Card>
-          <CardHeader title="Account" icon={<UserRound className="h-4 w-4" />} />
-          <CardBody>
-            <dl className="grid gap-3 text-sm">
-              <Field label="Signed in as" value={viewer?.displayName} />
-              <Field label="Login ID" value={<span className="font-mono">{viewer?.loginId ?? "—"}</span>} testId="profile-login-id" />
-              <Field label="Access" value={ROLE_LABELS.student} />
-              <Field label="School" value={viewer?.school.name} />
-            </dl>
-          </CardBody>
-        </Card>
-      </div>
+      <ProfileHero
+        name={p.state === "ok" ? p.student.name : viewer?.displayName ?? "Student"}
+        loginId={viewer?.loginId}
+        loginTestId="profile-login-id"
+        chips={<>
+          <Badge tone="teal"><GraduationCap className="h-3 w-3" /> {ROLE_LABELS.student}</Badge>
+          {viewer?.school.name && <Badge tone="neutral">{viewer.school.name}</Badge>}
+          {p.state === "ok" && <StatusBadge status={p.student.status} />}
+        </>}
+        facts={p.state === "ok" ? [
+          { label: "Class", value: classLabel(p) },
+          { label: "Roll number", value: p.enrollment?.rollNo ?? "—" },
+          { label: "Scholar number", value: p.student.scholarNo ?? "—" },
+          { label: "Academic year", value: p.academicYear?.name ?? "Not set" },
+        ] : undefined}
+      />
       {p.state === "no_student_record" ? <MissingRecord /> : <StudentRecord p={p} />}
+      <ProfileWorkspace />
+      <p className="flex items-center gap-2 px-1 text-[12.5px] text-ink-muted"><Lock className="h-3.5 w-3.5" aria-hidden />Your password is set by your school. If you forget it, ask your School Admin to reset it.</p>
     </div>
   );
 }
@@ -150,65 +156,57 @@ function StudentRecord({ p }: { p: OkProfile }) {
   const g = s.gender ? s.gender.charAt(0).toUpperCase() + s.gender.slice(1) : null;
   return (
     <>
-      <h2 className="pt-2 text-lg font-semibold text-sapphire">My school record</h2>
       <EnrollmentNotice p={p} />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader title={s.name} description={s.scholarNo ? `Scholar No: ${s.scholarNo}` : undefined} icon={<IdCard className="h-4 w-4" />} action={<StatusBadge status={s.status} />} />
-          <CardBody>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Field label="First name" value={s.firstName} />
-              <Field label="Last name" value={s.lastName} />
-              <Field label="Scholar number" value={s.scholarNo ?? "—"} testId="profile-scholar" />
-              <Field label="Admission date" value={s.admissionDate ? formatDate(s.admissionDate) : "—"} />
-              <Field label="Date of birth" value={s.dateOfBirth ? formatDate(s.dateOfBirth) : "—"} />
-              <Field label="Gender" value={g ?? "—"} />
-              <Field label="Blood group" value={s.bloodGroup ?? "—"} />
-              <Field label="Email" value={s.email ?? "—"} />
-              <Field label="Phone" value={s.phone ?? "—"} />
-              <Field label="Address" value={s.address ?? "—"} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
+        <ProfilePanel title="Personal details" description="Kept by the school office. Ask them to correct anything." icon={<IdCard className="h-4 w-4" />}>
+          <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <InfoTile label="First name" value={s.firstName} />
+            <InfoTile label="Last name" value={s.lastName} />
+            <InfoTile label="Scholar number" value={s.scholarNo ?? "—"} testId="profile-scholar" />
+            <InfoTile label="Admission date" value={s.admissionDate ? formatDate(s.admissionDate) : "—"} />
+            <InfoTile label="Date of birth" value={s.dateOfBirth ? formatDate(s.dateOfBirth) : "—"} />
+            <InfoTile label="Gender" value={g ?? "—"} />
+            <InfoTile label="Blood group" value={s.bloodGroup ?? "—"} />
+            <InfoTile label="Phone" value={s.phone ?? "—"} />
+            <div className="sm:col-span-2"><InfoTile label="Email" value={s.email ?? "—"} /></div>
+            <div className="sm:col-span-2"><InfoTile label="Address" value={s.address ?? "—"} /></div>
+          </dl>
+        </ProfilePanel>
+        <div className="space-y-5">
+          <ProfilePanel title="Class & enrollment" icon={<School className="h-4 w-4" />}>
+            <dl className="grid grid-cols-2 gap-2.5">
+              <InfoTile label="Academic year" value={p.academicYear?.name ?? "Not set"} testId="profile-year" />
+              <InfoTile label="Class" value={p.enrollment?.className ?? "—"} testId="profile-class" />
+              <InfoTile label="Section" value={p.enrollment?.sectionName ?? "—"} testId="profile-section" />
+              <InfoTile label="Roll number" value={p.enrollment?.rollNo ?? "—"} testId="profile-roll" />
+              <InfoTile label="Class teacher" value={p.enrollment?.classTeacher ?? "—"} />
+              <InfoTile label="Room" value={p.enrollment?.room ?? "—"} />
+              <InfoTile label="Status" value={p.enrollment ? <StatusBadge status={p.enrollment.status} label={p.enrollment.status.charAt(0).toUpperCase() + p.enrollment.status.slice(1)} /> : "Not enrolled"} />
+              <InfoTile label="Enrolled since" value={p.enrollment ? formatDate(p.enrollment.startDate) : "—"} />
             </dl>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Class & enrollment" icon={<School className="h-4 w-4" />} />
-          <CardBody>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Field label="Academic year" value={p.academicYear?.name ?? "Not set"} testId="profile-year" />
-              <Field label="Class" value={p.enrollment?.className ?? "—"} testId="profile-class" />
-              <Field label="Section" value={p.enrollment?.sectionName ?? "—"} testId="profile-section" />
-              <Field label="Roll number" value={p.enrollment?.rollNo ?? "—"} testId="profile-roll" />
-              <Field label="Class teacher" value={p.enrollment?.classTeacher ?? "—"} />
-              <Field label="Room" value={p.enrollment?.room ?? "—"} />
-              <Field label="Enrollment status" value={p.enrollment ? <StatusBadge status={p.enrollment.status} label={p.enrollment.status.charAt(0).toUpperCase() + p.enrollment.status.slice(1)} /> : "Not enrolled"} />
-              <Field label="Enrolled since" value={p.enrollment ? formatDate(p.enrollment.startDate) : "—"} />
-            </dl>
-          </CardBody>
-        </Card>
+          </ProfilePanel>
+          <ProfilePanel title="Parent contact" icon={<UsersRound className="h-4 w-4" />}>
+            {p.parentContacts.length === 0 ? <p className="text-sm text-ink-muted">No parent contact is recorded. The school office can add one.</p> : (
+              <ul className="space-y-2">
+                {p.parentContacts.map((x, i) => (
+                  <li key={i} className="flex items-center gap-3 rounded-xl bg-bg px-3.5 py-2.5">
+                    <Avatar name={x.name} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-medium text-ink">{x.name} <span className="font-normal text-ink-muted">· {x.relationship}</span>{x.isPrimary && <Badge className="ml-2" tone="teal">Primary</Badge>}</span>
+                      <span className="block truncate text-[12.5px] text-ink-muted">{x.phone}{x.email ? ` · ${x.email}` : ""}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ProfilePanel>
+        </div>
       </div>
-      <Card>
-        <CardHeader title="Parent contact" icon={<UsersRound className="h-4 w-4" />} />
-        <CardBody>
-          {p.parentContacts.length === 0 ? <p className="text-sm text-ink-muted">No parent contact is recorded. The school office can add one.</p> : (
-            <ul className="divide-y divide-line/60 text-sm">
-              {p.parentContacts.map((x, i) => (
-                <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span className="font-medium text-ink">{x.name} <span className="font-normal text-ink-muted">· {x.relationship}</span>{x.isPrimary && <Badge className="ml-2" tone="teal">Primary</Badge>}</span>
-                  <span className="text-ink-muted">{x.phone}{x.email ? ` · ${x.email}` : ""}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
       {hasModule("students") && (
-        <div id="certificates" className="mt-4">
-          <Card>
-            <CardHeader title="Official Certificates & Documents" icon={<FileText className="h-4 w-4" />} />
-            <CardBody>
-              <StudentCertificatesSection studentId={p.student.studentId} />
-            </CardBody>
-          </Card>
+        <div id="certificates">
+          <ProfilePanel title="Certificates & documents" description="Issued by your school." icon={<FileText className="h-4 w-4" />}>
+            <StudentCertificatesSection studentId={p.student.studentId} />
+          </ProfilePanel>
         </div>
       )}
     </>

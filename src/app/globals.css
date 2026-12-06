@@ -173,6 +173,27 @@
   .group:hover .icon-nudge { animation: nudge .45s var(--ease-out); }
   .sparkle-breathe { animation: breathe 3.2s ease-in-out infinite; transform-origin: center; }
   .float-y { animation: float-y 5s ease-in-out infinite; }
+  /* Public site depth: soft brand-tinted light behind a section (slow drift; still under reduced motion). */
+  .aurora {
+    background:
+      radial-gradient(38% 46% at 30% 40%, rgb(var(--c-brand-500) / 0.16), transparent 70%),
+      radial-gradient(32% 40% at 72% 36%, rgb(var(--c-marigold) / 0.14), transparent 70%),
+      radial-gradient(30% 36% at 52% 70%, rgb(124 99 240 / 0.08), transparent 70%);
+    filter: blur(28px);
+    animation: aurora-drift 18s ease-in-out infinite alternate;
+  }
+  /* A receding grid floor under hero areas (3D perspective, faded at the edges). */
+  .grid-floor {
+    background-image: linear-gradient(rgb(var(--c-brand-700) / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--c-brand-700) / 0.09) 1px, transparent 1px);
+    background-size: 44px 44px;
+    transform: perspective(700px) rotateX(62deg);
+    transform-origin: 50% 0;
+    mask-image: radial-gradient(60% 70% at 50% 0%, black, transparent 75%);
+  }
+  /* Layered, lifted card shadow for 3D panels. */
+  .depth {
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 1px 2px rgb(17 19 24 / 0.05), 0 12px 24px -12px rgb(17 19 24 / 0.12), 0 32px 64px -32px rgb(11 52 44 / 0.22);
+  }
   .live-dot { position: relative; }
   .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: currentColor; animation: ping-soft 1.8s var(--ease-out) infinite; }
   .grow-x { transform-origin: left; animation: grow-x .9s var(--ease-out) both; }
@@ -268,6 +289,7 @@
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.18) translateY(-1px); } 100% { transform: scale(1); } }
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 @keyframes breathe { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.14) rotate(12deg); } }
+@keyframes aurora-drift { 0% { transform: translate3d(-50%, 0, 0) scale(1); } 100% { transform: translate3d(-46%, 24px, 0) scale(1.08); } }
 @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes ping-soft { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
 @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
