@@ -62,6 +62,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Bundle inspection only: `BUNDLE_SOURCE_MAPS=1 next build` emits browser source maps.
+  productionBrowserSourceMaps: process.env.BUNDLE_SOURCE_MAPS === "1",
+  // Always inline a value so builds without the variable compile the demo layer out (src/modules/demo.generated.ts).
+  env: { NEXT_PUBLIC_DEMO_DATA: process.env.NEXT_PUBLIC_DEMO_DATA === "1" ? "1" : "0" },
   reactStrictMode: true,
   agentRules: false,
   // Do not advertise the framework (X-Powered-By: Next.js).

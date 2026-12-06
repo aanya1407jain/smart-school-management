@@ -57,7 +57,7 @@ export interface GuardianLink {
   isPrimary: boolean;
 }
 
-/** Admin dashboard "Student Achievements & Honors" showcase (demo data only; not a stored record yet). */
+/** A student achievement as the admin dashboard shows it (live: convex/studentAchievements.ts; demo: the demo set). */
 export type AchievementCategory = "sports" | "academic" | "special";
 
 export interface StudentAchievement {

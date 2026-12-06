@@ -15,16 +15,16 @@ export type LiveFees = Omit<Ok<FunctionReturnType<typeof api.fees.myFees>>, "sta
 const rupees = (minor: number) => formatCurrency(minor / 100);
 const METHOD: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", bank_transfer: "Bank transfer", cheque: "Cheque", online: "Online" };
 
-export function LiveFeesPanel({ fees, today = todayISO() }: { fees: LiveFees; today?: string }) {
+export function LiveFeesPanel({ fees, today = todayISO(), summary = true }: { fees: LiveFees; today?: string; summary?: boolean }) {
   const overdue = fees.obligations.some((o) => o.outstandingMinor > 0 && o.dueDate < today);
   return (
     <div className="space-y-4" data-testid="live-fees">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      {summary && <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Amount label="Total fees" value={rupees(fees.totals.grossMinor)} accent="bg-sapphire/70" />
         <Amount label="Concession" value={rupees(fees.totals.concessionMinor)} accent="bg-mauve" />
         <Amount label="Paid" value={rupees(fees.totals.paidMinor)} accent="bg-teal" />
         <Amount label="Outstanding" value={rupees(fees.totals.outstandingMinor)} warn={overdue} accent={overdue ? "bg-pd-danger" : "bg-amber-500"} />
-      </div>
+      </div>}
       <Card>
         <CardHeader title="Installments" description={fees.academicYear} />
         {fees.obligations.length === 0 ? (

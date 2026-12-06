@@ -40,7 +40,7 @@ import { activeRoster, fullName } from "./model/academics";
 import { isSubjectTeacherOf, subjectInCurriculum } from "./model/academicsRecords";
 import { gradeFor } from "./model/grading";
 import { publishedResults } from "./model/examRecords";
-import { resolvePortalStudent, vPortalStudent } from "./model/portalStudent";
+import { activeSection, resolvePortalStudent, vPortalStudent } from "./model/portalStudent";
 import { writeAudit } from "./model/audit";
 import { notifyUsers, userIdsForStudent } from "./model/notifications";
 
@@ -466,6 +466,34 @@ export const progress = academicsQuery({
 });
 
 // ================================================================ student portal
+/**
+ * The signed-in student's next exam paper (today or later) in the current
+ * year, for the dashboard. Drafts are not shown; nothing invented when none.
+ */
+export const myNextPaper = academicsQuery({
+  args: { ...vPortalStudent, today: v.string() },
+  handler: async (ctx, { studentId, today }) => {
+    assertIsoDate(today, "today");
+    const student = await resolvePortalStudent(ctx, studentId, "results:read:own");
+    if (!student) return { state: "no_student_record" as const };
+    const { year, row, section } = await activeSection(ctx, student);
+    if (!year || !row || !section) return { state: "ok" as const, next: null };
+    const exams = (await ctx.db.query("exams").withIndex("by_school_year", (q) => q.eq("schoolId", ctx.actor.schoolId).eq("academicYearId", year._id)).collect())
+      .filter((e) => e.status !== "draft" && e.status !== "published" && e.classIds.includes(row.classId));
+    let next: { examName: string; subject: string; date: string; startTime: string; maxMarks: number } | null = null;
+    for (const exam of exams) {
+      const papers = await ctx.db.query("examSubjects").withIndex("by_exam_class", (q) => q.eq("examId", exam._id).eq("classId", row.classId)).collect();
+      for (const p of papers) {
+        if (p.schoolId !== ctx.actor.schoolId || p.date < today) continue;
+        if (next && (next.date < p.date || (next.date === p.date && next.startTime <= p.startTime))) continue;
+        const subject = await ctx.db.get(p.subjectId);
+        next = { examName: exam.name, subject: subject?.name ?? "Subject", date: p.date, startTime: p.startTime, maxMarks: p.maxMarks };
+      }
+    }
+    return { state: "ok" as const, next };
+  },
+});
+
 /** Published exam results of the signed-in student (moved from studentPortal.ts). */
 export const myResults = academicsQuery({
   args: vPortalStudent,

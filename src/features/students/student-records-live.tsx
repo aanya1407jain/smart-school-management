@@ -5,17 +5,18 @@
  *    Upload and delete: administrators (students:write, audited). Read: the
  *    administrators and the student themself only (server rule).
  *  - EnrollmentHistory: every enrollment across years (academics.enrollmentHistory).
+ *  - StudentAchievements: honours recorded by administrators (studentAchievements.ts).
  *  - EnrollmentActions: withdraw / mark completed (academics.endEnrollment) or
  *    transfer to another section (academics.enrollStudent). History is kept and
  *    the affected sections are renumbered on the server.
  */
 import { useState } from "react";
-import { ArrowRightLeft, LogOut } from "lucide-react";
+import { ArrowRightLeft, LogOut, Trash2, Trophy } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useSchoolMutation, useSchoolQuery } from "@/lib/convex/membership";
 import { errorMessage } from "@/lib/convex/errors";
-import { Button, Card, CardHeader, DataTable, EmptyState, FormField, Input, LoadingState, Modal, Select, StatusBadge, useToast } from "@/components/ui";
+import { Button, Card, CardHeader, ConfirmDialog, DataTable, EmptyState, FormField, Input, LoadingState, Modal, Select, StatusBadge, useToast } from "@/components/ui";
 import { AttachmentList, UploadButton } from "@/features/shared/attachments";
 import { formatDate, todayISO } from "@/lib/utils/dates";
 
@@ -126,6 +127,90 @@ function TransferModal({ studentId, sectionLabel, studentName, onClose }: { stud
           </Select>
         </FormField>
         <FormField label="From" required><Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></FormField>
+        {error && <p role="alert" className="text-[13px] text-plum">{error}</p>}
+      </div>
+    </Modal>
+  );
+}
+
+const ACHIEVEMENT_LABEL = { sports: "Sports", academic: "Academic", special: "Special recognition" } as const;
+type AchievementCategory = keyof typeof ACHIEVEMENT_LABEL;
+
+/** Honours recorded by an administrator; the current year's also appear on the principal's dashboard. */
+export function StudentAchievements({ studentId, studentName, canManage }: { studentId: string; studentName: string; canManage: boolean }) {
+  const rows = useSchoolQuery(api.studentAchievements.listForStudent, { studentId: studentId as Id<"students"> });
+  const remove = useSchoolMutation(api.studentAchievements.remove);
+  const { toast } = useToast();
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const confirmRemove = async () => {
+    if (!removing) return;
+    setBusy(true);
+    try {
+      await remove({ achievementId: removing.id as Id<"studentAchievements"> });
+      toast({ title: "Achievement removed" });
+      setRemoving(null);
+    } catch (e) {
+      toast({ title: "Could not remove", description: errorMessage(e), tone: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card data-testid="student-achievements">
+      <CardHeader title="Achievements" description="Sports, academic and special recognitions. This year's also appear on the principal's dashboard." action={canManage ? <Button size="sm" onClick={() => setAdding(true)}><Trophy className="h-4 w-4" aria-hidden />Add achievement</Button> : undefined} />
+      <div className="p-5 pt-2">
+        {rows === undefined ? <LoadingState /> : rows.length === 0 ? <EmptyState title="No achievements recorded yet" description={canManage ? "Add a medal, prize or recognition to keep it on the student's record." : undefined} /> : (
+          <ul className="divide-y divide-line">
+            {rows.map((a) => (
+              <li key={a.achievementId} className="flex items-start gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-semibold text-ink">{a.title}</p>
+                  <p className="break-words text-[13px] text-ink-muted">{ACHIEVEMENT_LABEL[a.category]} · {formatDate(a.date)}{a.highlight ? ` · ${a.highlight}` : ""}</p>
+                </div>
+                {canManage && <Button size="sm" variant="ghost" aria-label={`Remove ${a.title}`} onClick={() => setRemoving({ id: a.achievementId, title: a.title })}><Trash2 className="h-4 w-4" aria-hidden /></Button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {adding && <AddAchievementModal studentId={studentId} studentName={studentName} onClose={() => setAdding(false)} />}
+      <ConfirmDialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)} title="Remove this achievement?" description={removing ? `"${removing.title}" will be removed from ${studentName}'s record.` : ""} confirmLabel="Remove" tone="danger" loading={busy} onConfirm={confirmRemove} />
+    </Card>
+  );
+}
+
+function AddAchievementModal({ studentId, studentName, onClose }: { studentId: string; studentName: string; onClose: () => void }) {
+  const { toast } = useToast();
+  const add = useSchoolMutation(api.studentAchievements.add);
+  const [category, setCategory] = useState<AchievementCategory>("sports");
+  const [title, setTitle] = useState("");
+  const [highlight, setHighlight] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await add({ studentId: studentId as Id<"students">, category, title, highlight: highlight || undefined, date });
+      toast({ title: "Achievement added", description: `${title.trim()} — ${studentName}` });
+      onClose();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open onOpenChange={(o) => !o && onClose()} title={`Add an achievement for ${studentName}`} size="sm"
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!title.trim()} onClick={submit}>Add achievement</Button></>}>
+      <div className="grid gap-4">
+        <FormField label="Title" required><Input value={title} maxLength={120} placeholder="e.g. District Chess Champion" onChange={(e) => setTitle(e.target.value)} /></FormField>
+        <FormField label="Category"><Select value={category} onChange={(e) => setCategory(e.target.value as AchievementCategory)}>{Object.entries(ACHIEVEMENT_LABEL).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</Select></FormField>
+        <FormField label="Details" hint="Optional — e.g. position, event or level"><Input value={highlight} maxLength={300} onChange={(e) => setHighlight(e.target.value)} /></FormField>
+        <FormField label="Date" required><Input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></FormField>
         {error && <p role="alert" className="text-[13px] text-plum">{error}</p>}
       </div>
     </Modal>

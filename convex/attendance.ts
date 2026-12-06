@@ -182,6 +182,7 @@ export const studentHistory = attendanceQuery({
       range: { from: from!, to: to! },
       percentage: counted.length ? Math.round((attended / counted.length) * 1000) / 10 : null,
       lowAttendanceThreshold: settings.attendance.lowAttendanceThreshold,
+      lateCountsAsPresent: settings.attendance.lateCountsAsPresent,
       totals: summarize(records.map((r) => r.status)),
       records: records.map((r) => ({ date: r.date, status: r.status, remark: r.remark ?? null })),
     };

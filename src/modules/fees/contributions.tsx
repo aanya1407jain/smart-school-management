@@ -6,6 +6,7 @@ import type { ModuleUiContributions } from "@/lib/contributions/types";
 import { useSchoolMutation } from "@/lib/convex/membership";
 import { LinkButton } from "@/components/ui";
 import { LiveFeesPanel } from "@/features/fees/live-fees-panel";
+import { FeeStatusTile } from "@/features/fees/student-dashboard-parts";
 import { FeeCollectionOverview, FinanceOnlyFigures, PendingFeesMetric } from "@/features/fees/admin-dashboard-parts";
 import { FeeReport } from "@/features/fees/fee-report";
 import { formatCurrency } from "@/lib/utils/format";
@@ -22,6 +23,7 @@ export const feesUi: ModuleUiContributions = {
   }] },
   reportTabs: { module: "finance", order: 30, tabs: [{ value: "fees", label: "Fees", visible: (can) => can("reports:finance") || can("fees:manage"), Content: FeeReport }] },
   adminDashboard: { module: "finance", order: 20, headerActions: [{ label: "Collect fee", href: "/admin/fees?action=collect", order: 20, permission: "fees:manage", Icon: Wallet }], Metric: PendingFeesMetric, Overview: FeeCollectionOverview, FinanceOnly: FinanceOnlyFigures },
+  studentDashboard: { module: "finance", order: 40, Tile: FeeStatusTile },
   studentProfile: {
     module: "finance",
     order: 20,

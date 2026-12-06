@@ -91,7 +91,7 @@ function LiveNotificationBell() {
               {!n.isRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal" aria-label="Unread" />}
             </DropdownItem>
           ))}
-          {recent && recent.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-muted">You're all caught up.</p>}
+          {recent && recent.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-muted">You&apos;re all caught up.</p>}
           {open && recent === undefined && <p className="px-3 py-6 text-center text-sm text-ink-muted">Loading…</p>}
         </div>
         <DropdownSeparator />
@@ -154,7 +154,7 @@ function NotificationBell() {
               {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal" aria-label="Unread" />}
             </DropdownItem>
           ))}
-          {recent.data && recent.data.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-muted">You're all caught up.</p>}
+          {recent.data && recent.data.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-muted">You&apos;re all caught up.</p>}
           {recent.isLoading && <p className="px-3 py-6 text-center text-sm text-ink-muted">Loading…</p>}
         </div>
         <DropdownSeparator />

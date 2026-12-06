@@ -8,16 +8,17 @@
  */
 import { type ReactNode } from "react";
 import Link from "next/link";
-import { Bell, FileText, GraduationCap, Hash, IdCard, Lock, School, UsersRound } from "lucide-react";
+import { FileText, IdCard, Lock, Megaphone, School, ShieldCheck, UsersRound } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useSchoolQuery } from "@/lib/convex/membership";
 import { useActiveStudentId, useSession } from "@/features/auth/session-provider";
-import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, LoadingState, PageHeader, StatCard, StatusBadge } from "@/components/ui";
-import { InfoTile, ProfileHero, ProfilePanel } from "@/features/profile/profile-hero";
-import { ProfileWorkspace } from "@/features/profile/profile-workspace";
-import { ROLE_LABELS, getNavigationForUser } from "@/lib/permissions";
-import { formatDate, todayISO } from "@/lib/utils/dates";
+import { Avatar, Badge, Card, CardBody, CardHeader, EmptyState, FormField, Input, LoadingState, PageHeader, StatusBadge } from "@/components/ui";
+import { AskHero } from "@/components/command/ask-hero";
+import { NoticeListItem } from "@/features/notices/notice-list-item";
+import { InfoTile, ProfilePanel } from "@/features/profile/profile-hero";
+import { ROLE_LABELS } from "@/lib/permissions";
+import { formatDate, formatLongDate, greeting, todayISO } from "@/lib/utils/dates";
 import { LiveEventsPanel } from "@/features/notices/events-live";
 import { LiveCertificatesList, LiveNoticesList } from "./live-records";
 
@@ -59,54 +60,90 @@ export function EnrollmentNotice({ p }: { p: OkProfile }) {
 
 const classLabel = (p: OkProfile) => p.enrollment?.sectionDisplayName ?? (p.enrollment?.className ? `${p.enrollment.className}${p.enrollment.sectionName ? `-${p.enrollment.sectionName}` : ""}` : "—");
 
-/** Student-portal pages backed by the school's real records (live mode). */
-/** The student's module pages, from the navigation built from the shipped modules' manifests (Core and this page excluded). */
-const MY_SCHOOL_SKIP = new Set(["/student/dashboard", "/student/profile", "/student/notifications"]);
 
 // ------------------------------------------------------------------ dashboard
+/**
+ * The student's dashboard, in the same layout as the demo: greeting, a row of
+ * figures, today's timetable and notices on the left, homework and exams on the
+ * right. Each module contributes its own parts (studentDashboard), so a school
+ * without a module simply does not see that part.
+ */
 export function LiveStudentDashboard() {
   const p = useMyProfile();
-  const { user, hasModule } = useSession();
-  const cards = contributionsTo("studentDashboard", hasModule);
-  const unread = useSchoolQuery(api.notifications.unreadCount, {});
+  const { hasModule } = useSession();
+  const parts = contributionsTo("studentDashboard", hasModule);
   if (p === undefined) return <LoadingState variant="page" label="Loading your dashboard" />;
   if (p.state === "no_student_record") return <MissingRecord />;
+  const slot = { studentId: p.student.studentId, active: !!(p.academicYear && p.enrollment && p.enrollment.status === "active") };
+  const tiles = parts.filter((c) => c.Tile);
+  const mains = parts.filter((c) => c.Main);
+  const sides = parts.filter((c) => c.Side);
+  const notices = hasModule("administration");
+  const subtitle = [
+    formatLongDate(todayISO()),
+    p.enrollment ? `Class ${classLabel(p)}` : null,
+    p.enrollment?.rollNo ? `Roll ${p.enrollment.rollNo}` : null,
+    p.enrollment?.classTeacher ? `Class teacher ${p.enrollment.classTeacher}` : null,
+  ].filter(Boolean).join(" · ");
   return (
-    <div data-testid="live-student-dashboard">
-      <PageHeader
-        eyebrow={p.academicYear ? `Academic year ${p.academicYear.name}` : undefined}
-        title={`Welcome, ${p.student.firstName}`}
-        description="Your school record, straight from the school office."
-      />
+    <div className="rise space-y-5" data-testid="live-student-dashboard">
+      <AskHero title={`${greeting()}, ${p.student.firstName}`} subtitle={subtitle} />
       <EnrollmentNotice p={p} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Class & section" value={<span data-testid="dash-class">{classLabel(p)}</span>} icon={<GraduationCap className="h-5 w-5" />} hint={p.enrollment?.classTeacher ? `Class teacher: ${p.enrollment.classTeacher}` : undefined} />
-        <StatCard label="Roll number" value={<span data-testid="dash-roll">{p.enrollment?.rollNo ?? "—"}</span>} icon={<Hash className="h-5 w-5" />} tone="sapphire" hint="Assigned alphabetically by the school" />
-        {p.state === "ok" && cards.map((c, i) => <c.Card key={i} studentId={p.student.studentId} active={!!(p.academicYear && p.enrollment)} />)}
-        <StatCard label="Unread notifications" value={unread ?? "—"} icon={<Bell className="h-5 w-5" />} tone="lavender" href="/student/notifications" />
-      </div>
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader title={self ? "My school record" : "Student record"} icon={<IdCard className="h-4 w-4" />} action={<Link href="/student/profile" className="text-[13px] font-medium text-lagoon hover:underline">View profile</Link>} />
-          <CardBody>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Field label="Name" value={p.student.name} testId="dash-name" />
-              <Field label="Scholar number" value={p.student.scholarNo ?? "—"} testId="dash-scholar" />
-              <Field label="Academic year" value={p.academicYear?.name ?? "Not set"} testId="dash-year" />
-              <Field label="Enrollment" value={p.enrollment ? <StatusBadge status={p.enrollment.status} label={p.enrollment.status.charAt(0).toUpperCase() + p.enrollment.status.slice(1)} /> : "Not enrolled"} />
-            </dl>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="My school" description="Records kept by your school office" />
-          <CardBody>
-            <ul className="space-y-2 text-sm">
-              {getNavigationForUser(user).flatMap((g) => g.items).filter((i) => !MY_SCHOOL_SKIP.has(i.href)).map((m) => <li key={m.href}><Link href={m.href} className="font-medium text-lagoon hover:underline">{m.label}</Link></li>)}
-            </ul>
-          </CardBody>
-        </Card>
-      </div>
+      {tiles.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {tiles.map((c, i) => { const Tile = c.Tile!; return <Tile key={i} {...slot} />; })}
+        </div>
+      )}
+      {(mains.length > 0 || sides.length > 0 || notices) && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            {mains.map((c, i) => { const Main = c.Main!; return <Main key={i} {...slot} />; })}
+            {notices && <DashboardNotices />}
+          </div>
+          <div className="space-y-4">
+            {sides.map((c, i) => { const Side = c.Side!; return <Side key={i} {...slot} />; })}
+            <RecordCard p={p} />
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function DashboardNotices() {
+  const n = useSchoolQuery(api.studentPortal.myNotices, { ...usePortalArgs(), today: todayISO() });
+  const rows = n?.state === "ok" ? n.notices.slice(0, 4) : [];
+  return (
+    <Card>
+      <CardHeader title="Latest notices" icon={<Megaphone className="h-4 w-4" />} action={<Link href="/student/notices" className="text-[13px] font-medium text-lagoon hover:underline">All notices</Link>} />
+      <ul className="divide-y divide-line/60 px-5 pb-3 pt-1">
+        {n !== undefined && rows.length === 0 && <EmptyState title="No notices yet" className="py-6" />}
+        {rows.map((x) => (
+          <NoticeListItem
+            key={x.noticeId}
+            compact
+            notice={{ id: x.noticeId, title: x.title, body: x.body, type: x.type, priority: x.priority, publishDate: x.publishDate, eventDate: x.eventDate, status: "published", audience: { scope: "school" }, createdBy: "", audienceLabel: "School" }}
+          />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Scholar number, enrollment and a link to the full profile. */
+function RecordCard({ p }: { p: OkProfile }) {
+  return (
+    <Card>
+      <CardHeader title="My school record" icon={<IdCard className="h-4 w-4" />} action={<Link href="/student/profile" className="text-[13px] font-medium text-lagoon hover:underline">Profile</Link>} />
+      <CardBody>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <Field label="Class" value={<span data-testid="dash-class">{classLabel(p)}</span>} />
+          <Field label="Roll number" value={<span data-testid="dash-roll">{p.enrollment?.rollNo ?? "—"}</span>} />
+          <Field label="Scholar number" value={p.student.scholarNo ?? "—"} testId="dash-scholar" />
+          <Field label="Academic year" value={p.academicYear?.name ?? "Not set"} testId="dash-year" />
+        </dl>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -122,29 +159,51 @@ function Field({ label, value, testId }: { label: string; value: ReactNode; test
 // ------------------------------------------------------------------ profile
 export function LiveStudentProfile() {
   const p = useMyProfile();
-  const { viewer, user } = useSession();
+  const { viewer } = useSession();
   if (p === undefined) return <LoadingState variant="page" label="Loading your profile" />;
+  const name = p.state === "ok" ? p.student.name : viewer?.displayName ?? "Student";
+  const loginId = viewer?.loginId ?? "—";
   return (
-    <div className="mx-auto max-w-5xl space-y-5" data-testid="live-student-profile">
-      <ProfileHero
-        name={p.state === "ok" ? p.student.name : viewer?.displayName ?? "Student"}
-        loginId={viewer?.loginId}
-        loginTestId="profile-login-id"
-        chips={<>
-          <Badge tone="teal"><GraduationCap className="h-3 w-3" /> {ROLE_LABELS.student}</Badge>
-          {viewer?.school.name && <Badge tone="neutral">{viewer.school.name}</Badge>}
-          {p.state === "ok" && <StatusBadge status={p.student.status} />}
-        </>}
-        facts={p.state === "ok" ? [
-          { label: "Class", value: classLabel(p) },
-          { label: "Roll number", value: p.enrollment?.rollNo ?? "—" },
-          { label: "Scholar number", value: p.student.scholarNo ?? "—" },
-          { label: "Academic year", value: p.academicYear?.name ?? "Not set" },
-        ] : undefined}
-      />
-      {p.state === "no_student_record" ? <MissingRecord /> : <StudentRecord p={p} />}
-      <ProfileWorkspace />
-      <p className="flex items-center gap-2 px-1 text-[12.5px] text-ink-muted"><Lock className="h-3.5 w-3.5" aria-hidden />Your password is set by your school. If you forget it, ask your School Admin to reset it.</p>
+    <div className="space-y-6" data-testid="live-student-profile">
+      <PageHeader title="Profile" description="Your account details and password." />
+      <Card>
+        <CardHeader title="Account" description="Your details are kept by the school office. Ask them to correct anything." />
+        <div className="space-y-5 p-5">
+          <div className="flex items-center gap-4">
+            <Avatar name={name} size="xl" />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-semibold text-sapphire">{name}</p>
+              <p className="font-mono text-sm text-ink-muted" data-testid="profile-login-id">{loginId}</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <Badge tone="teal"><ShieldCheck className="h-3 w-3" /> {ROLE_LABELS.student}</Badge>
+                {viewer?.school.name && <Badge tone="neutral">{viewer.school.name}</Badge>}
+                {p.state === "ok" && <StatusBadge status={p.student.status} />}
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField label="Display name" hint="Managed by the school office."><Input value={name} disabled /></FormField>
+            <FormField label="Phone" hint="Contact the office to change it."><Input value={p.state === "ok" ? p.student.phone ?? "" : ""} placeholder="Not recorded" disabled /></FormField>
+            <FormField label="Login ID" hint="Issued by your school. Contact the office to change it." className="sm:col-span-2"><Input value={loginId} disabled className="font-mono" /></FormField>
+            <FormField label="Contact email" hint="Contact the office to change it." className="sm:col-span-2"><Input value={p.state === "ok" ? p.student.email ?? "" : ""} placeholder="Not recorded" disabled /></FormField>
+          </div>
+        </div>
+      </Card>
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-paper-soft p-2 text-sapphire"><Lock className="h-4 w-4" /></div>
+          <div>
+            <h3 className="text-sm font-semibold text-sapphire">Password & Security</h3>
+            <p className="mt-1 text-[13px] text-ink-muted">Your password is set by your school. If you forget it, ask your School Admin to reset it.</p>
+          </div>
+        </div>
+      </Card>
+      {p.state === "no_student_record" ? <MissingRecord /> : (
+        <div>
+          <h2 className="mb-3 text-lg font-semibold text-sapphire">My school record</h2>
+          <div className="space-y-5"><StudentRecord p={p} /></div>
+        </div>
+      )}
     </div>
   );
 }

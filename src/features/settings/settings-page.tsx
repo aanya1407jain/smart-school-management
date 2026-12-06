@@ -77,7 +77,7 @@ export function SettingsPage() {
         email: liveCurrent.school.email ?? "",
         website: liveCurrent.school.website ?? "",
         affiliation: liveCurrent.school.affiliation ?? "",
-        principalName: "",
+        principalName: liveCurrent.school.principalName ?? "",
         currentAcademicYearId: (currentYear?._id as string) ?? "",
         settings: settingsObj,
       },
@@ -160,6 +160,7 @@ function SchoolInfo({ initial }: { initial: SchoolInfoInput }) {
           email: form.email.trim() || undefined,
           website: form.website.trim() || undefined,
           affiliation: form.affiliation.trim() || undefined,
+          principalName: form.principalName.trim() || undefined,
         });
         toast({ title: "School information saved" });
       } else {
@@ -180,9 +181,7 @@ function SchoolInfo({ initial }: { initial: SchoolInfoInput }) {
       <FormSection title="Identity">
         {field("name", "School name")}
         {field("tagline", "Tagline")}
-        {live ? (
-          <FormField label="Principal" hint="Not stored for live schools yet."><Input value="" disabled placeholder="—" /></FormField>
-        ) : field("principalName", "Principal")}
+        {field("principalName", "Principal")}
         {field("affiliation", "Board affiliation")}
       </FormSection>
       <FormSection title="Contact">

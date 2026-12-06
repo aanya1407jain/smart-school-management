@@ -118,7 +118,7 @@ function Detail({ s }: { s: School }) {
       title: "Delete school permanently", confirm: "Delete for good", tone: "danger", done: "Deletion started",
       body: (
         <div className="space-y-3">
-          <div className="flex items-start gap-2.5 rounded-xl bg-blush px-3.5 py-3 text-[13.5px] text-plum"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Every record, file and account of {s.name} is deleted. This can't be undone. The last export is from {fmtDate(s.lastExportAt)}.</div>
+          <div className="flex items-start gap-2.5 rounded-xl bg-blush px-3.5 py-3 text-[13.5px] text-plum"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Every record, file and account of {s.name} is deleted. This can&apos;t be undone. The last export is from {fmtDate(s.lastExportAt)}.</div>
           <FormField label={<>Type the school code <span className="font-mono font-semibold">{s.code}</span> to confirm</>}><Input value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} className="font-mono uppercase" autoCapitalize="characters" spellCheck={false} /></FormField>
         </div>
       ),

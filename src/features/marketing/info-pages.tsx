@@ -81,7 +81,7 @@ export function FaqPage() {
       <section className="mx-auto grid max-w-[1200px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.75fr_1.25fr]">
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div className="depth rounded-[24px] bg-surface p-6">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-700">What's covered</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-700">What&apos;s covered</p>
             <ul className="mt-4 space-y-3">
               {topics.map(([t, d]) => (
                 <li key={t} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-marigold" /><span><span className="block text-[14.5px] font-semibold text-ink">{t}</span><span className="text-[13px] text-ink-muted">{d}</span></span></li>
@@ -90,7 +90,7 @@ export function FaqPage() {
           </div>
           <div className="relative overflow-hidden rounded-[24px] bg-brand-700 p-6 text-white">
             <span aria-hidden className="dot-grid pointer-events-none absolute inset-0 opacity-[0.08]" />
-            <p className="relative text-[17px] font-semibold">Didn't find your answer?</p>
+            <p className="relative text-[17px] font-semibold">Didn&apos;t find your answer?</p>
             <p className="relative mt-1.5 text-[14px] leading-relaxed text-white/75">Book a short demo and ask us anything about your school.</p>
             <Link href="/get-started?kind=demo" className="relative mt-5 inline-flex h-10 items-center rounded-xl bg-white px-4 text-[14px] font-medium text-ink hover:bg-surface-2">Book a demo</Link>
           </div>

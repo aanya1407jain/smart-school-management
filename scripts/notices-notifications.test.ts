@@ -124,7 +124,7 @@ async function run() {
     priority: "normal",
     status: "published",
   });
-  let updatedNoticeList = await services.notices.list();
+  const updatedNoticeList = await services.notices.list();
   const publishedDraft = updatedNoticeList.find((n) => n.id === draftNotice.id);
   check("Draft notice successfully transitioned to published", publishedDraft?.status === "published");
 

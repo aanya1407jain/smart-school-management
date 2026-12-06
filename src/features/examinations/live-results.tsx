@@ -6,7 +6,7 @@ import { useState } from "react";
 import { FileText } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
-import { Button, Card, EmptyState } from "@/components/ui";
+import { Button, Card, EmptyState, ProgressBar } from "@/components/ui";
 import { ReportCardModal } from "@/features/examinations/report-card";
 import { GradeChip, ResultSummary } from "@/features/examinations/result-card";
 
@@ -33,6 +33,7 @@ export function LiveResultCard({ r, header }: { r: LiveResult; header?: ReportHe
           <tr className="text-left text-[11.5px] uppercase tracking-wide text-ink-muted">
             <th scope="col" className="px-5 py-2.5 font-semibold">Subject</th>
             <th scope="col" className="px-2 py-2.5 text-right font-semibold">Marks</th>
+            <th scope="col" className="hidden px-2 py-2.5 font-semibold sm:table-cell"><span className="sr-only">Score bar</span></th>
             <th scope="col" className="px-5 py-2.5 text-right font-semibold">Grade</th>
           </tr>
         </thead>
@@ -43,6 +44,7 @@ export function LiveResultCard({ r, header }: { r: LiveResult; header?: ReportHe
               <td className="figures px-2 py-2.5 text-right text-ink-soft">
                 {s.isAbsent ? <span className="text-plum">Absent</span> : s.marks === null ? "—" : <><span className="font-semibold text-ink">{s.marks}</span>/{s.maxMarks}</>}
               </td>
+              <td className="hidden w-32 px-2 py-2.5 sm:table-cell">{!s.isAbsent && s.marks !== null && s.maxMarks > 0 && <ProgressBar value={(s.marks / s.maxMarks) * 100} tone={s.passed ? "teal" : "plum"} label={`${s.subject} score`} />}</td>
               <td className="px-5 py-2.5 text-right">{s.grade ? <GradeChip grade={s.grade} passed={s.passed} /> : "—"}</td>
             </tr>
           ))}
@@ -51,6 +53,7 @@ export function LiveResultCard({ r, header }: { r: LiveResult; header?: ReportHe
           <tr className="border-t border-line bg-alabaster/60">
             <td className="px-5 py-3 font-semibold text-ink">Total</td>
             <td className="figures px-2 py-3 text-right font-semibold text-ink">{r.totalMarks}/{r.maxMarks}</td>
+            <td className="hidden sm:table-cell" />
             <td />
           </tr>
         </tfoot>

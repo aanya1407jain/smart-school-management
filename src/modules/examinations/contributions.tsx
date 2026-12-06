@@ -5,6 +5,7 @@ import { BookOpenCheck } from "lucide-react";
 import type { ModuleUiContributions } from "@/lib/contributions/types";
 import { useSchoolMutation } from "@/lib/convex/membership";
 import { LiveResultsList } from "@/features/examinations/live-results";
+import { ExamSideCards, LatestResultTile } from "@/features/examinations/student-dashboard-parts";
 import { formatPercent } from "@/lib/utils/format";
 import { MarksPanel, MarksStat } from "@/features/examinations/teacher-dashboard-parts";
 import { examAgenda } from "@/features/examinations/admin-dashboard-parts";
@@ -24,6 +25,7 @@ export const examinationsUi: ModuleUiContributions = {
     { value: "academic", label: "Academic performance", visible: (can) => can("reports:read"), Content: AcademicReport },
   ] },
   adminDashboard: { module: "academics", order: 30, agenda: (d) => examAgenda(d) },
+  studentDashboard: { module: "academics", order: 30, Tile: LatestResultTile, Side: ExamSideCards },
   teacherDashboard: { module: "academics", order: 30, Stats: MarksStat, Panels: MarksPanel },
   studentProfile: {
     module: "academics", // Examinations shares the stored "academics" entitlement until the D2 migration

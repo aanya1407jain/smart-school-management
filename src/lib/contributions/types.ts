@@ -48,10 +48,19 @@ export interface TeacherDashboardContribution {
 }
 
 /** A card on the student's own dashboard (the module loads its own data for the student). */
+/** What every student-dashboard part receives: the student, and whether they are enrolled this year. */
+export type StudentDashboardSlot = { studentId: Id<"students">; active: boolean };
+/**
+ * A module's parts of the student dashboard: `Tile` in the top row of figures,
+ * `Main` in the wide left column (e.g. today's timetable), `Side` in the right
+ * column (e.g. homework due, upcoming exam). Each part loads its own data.
+ */
 export interface StudentDashboardContribution {
   module: ModuleKey;
   order: number;
-  Card: ComponentType<{ studentId: Id<"students">; active: boolean }>;
+  Tile?: ComponentType<StudentDashboardSlot>;
+  Main?: ComponentType<StudentDashboardSlot>;
+  Side?: ComponentType<StudentDashboardSlot>;
 }
 
 /** The admin dashboard's view model (live: reports.adminDashboard; demo: the demo dataset). */
@@ -69,7 +78,7 @@ export type AdminDashboardVM = {
   performance: { examName: string | null; rows: { name: string; average: number }[] };
   upcomingExams: { id: string; name: string; status: string; startDate: string; endDate: string; classCount: number; paperCount: number; marksProgress: number | null }[];
   notices: (Notice & { audienceLabel: string })[];
-  /** Student achievements (Students' view model; demo data only for now). */
+  /** Student achievements for demo personas (live schools: the Students part reads studentAchievements.recent). */
   achievements: readonly unknown[];
   tasks: { unmarkedToday: number | null; pendingLeave: number | null };
 };

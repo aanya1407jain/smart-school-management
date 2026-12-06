@@ -5,7 +5,7 @@ import { CalendarCheck2 } from "lucide-react";
 import type { ModuleUiContributions } from "@/lib/contributions/types";
 import { useSchoolMutation } from "@/lib/convex/membership";
 import { RegistersAction, RegistersPanel, RegistersStat } from "@/features/attendance/teacher-dashboard-parts";
-import { AttendanceDashboardCard } from "@/features/attendance/student-dashboard-card";
+import { AttendanceDashboardTile } from "@/features/attendance/student-dashboard-card";
 import { AttendanceMetric, AttendanceTrendOverview, attendanceAttention } from "@/features/attendance/admin-dashboard-parts";
 import { AttendanceReport } from "@/features/attendance/attendance-report";
 import { LeaveRequests, StaffAttendance } from "@/features/attendance/staff-admin";
@@ -24,6 +24,6 @@ export const attendanceUi: ModuleUiContributions = {
   staffProfile: { module: "attendance", order: 10, Section: MyLeave },
   reportTabs: { module: "attendance", order: 20, tabs: [{ value: "attendance", label: "Attendance", visible: (can) => can("reports:read") || can("attendance:read:all"), Content: AttendanceReport }] },
   adminDashboard: { module: "attendance", order: 10, Metric: AttendanceMetric, attention: attendanceAttention, Overview: AttendanceTrendOverview },
-  studentDashboard: { module: "attendance", order: 10, Card: AttendanceDashboardCard },
+  studentDashboard: { module: "attendance", order: 10, Tile: AttendanceDashboardTile },
   teacherDashboard: { module: "attendance", order: 10, Actions: RegistersAction, Stats: RegistersStat, Panels: RegistersPanel },
 };

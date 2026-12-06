@@ -1,6 +1,8 @@
 "use client";
 /** Academics' contributions to shared screens (src/lib/contributions/types.ts). */
 import type { ModuleUiContributions } from "@/lib/contributions/types";
+import { HomeworkDueCard, PendingHomeworkTile } from "@/features/homework/student-dashboard-parts";
+import { TodayTimetableCard } from "@/features/timetable/student-dashboard-today";
 import { LiveHomeworkList, homeworkState } from "@/features/homework/live-homework-list";
 import { HomeworkAction, TeachingPanels, TeachingStats } from "@/features/homework/teacher-dashboard-parts";
 import { AssignmentsSetupTab, ClassCurriculumSummary, CurriculumAction, PacingOverviewTab, SubjectsSetupTab } from "@/features/academics/subjects-setup";
@@ -17,6 +19,7 @@ export const academicsUi: ModuleUiContributions = {
     ClassAction: CurriculumAction,
     ClassSummary: ClassCurriculumSummary,
   },
+  studentDashboard: { module: "academics", order: 20, Tile: PendingHomeworkTile, Main: TodayTimetableCard, Side: HomeworkDueCard },
   teacherDashboard: { module: "academics", order: 20, Actions: HomeworkAction, Stats: TeachingStats, Panels: TeachingPanels },
   studentProfile: {
     module: "academics",

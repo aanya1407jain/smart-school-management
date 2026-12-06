@@ -10,7 +10,7 @@ import { getAppError } from "@/lib/convex/errors";
 import { useSession } from "@/features/auth/session-provider";
 import { DemoSlot } from "@/lib/demo/demo-slot";
 import { contributionsTo } from "@/lib/contributions";
-import { EnrollmentActions, EnrollmentHistory, StudentDocuments } from "./student-records-live";
+import { EnrollmentActions, EnrollmentHistory, StudentAchievements, StudentDocuments } from "./student-records-live";
 import { Avatar, Badge, Card, CardHeader, EmptyState, GlassCard, LinkButton, ProgressRing, StatusBadge, Tabs, TabsContent, TabsList } from "@/components/ui";
 import { ChartTooltip, axisProps, barCursor, barProps, gridProps } from "@/components/charts/chart-card";
 import { formatPercent, titleCase } from "@/lib/utils/format";
@@ -203,7 +203,7 @@ function ProfileBody({ p, backHref }: { p: ProfileVM; backHref?: string }) {
     { value: "academic", label: "Academic" },
     ...(A ? [{ value: "attendance", label: "Attendance" }] : []),
     ...moduleTabs.map((t) => ({ value: t.value, label: t.label, count: t.count })),
-    ...(p.access !== "assigned" && S ? [{ value: "documents", label: "Documents" }] : []),
+    ...(p.access !== "assigned" && S ? [{ value: "achievements", label: "Achievements" }, { value: "documents", label: "Documents" }] : []),
     { value: "parent", label: "Parent contact" },
   ];
 
@@ -392,6 +392,12 @@ function ProfileBody({ p, backHref }: { p: ProfileVM; backHref?: string }) {
         </TabsContent>
 
         {moduleTabs.map((t) => <TabsContent key={t.value} value={t.value}>{t.content}</TabsContent>)}
+
+        {p.access !== "assigned" && s.id && (
+          <TabsContent value="achievements">
+            <StudentAchievements studentId={s.id} studentName={`${s.firstName} ${s.lastName}`.trim()} canManage={isAdmin} />
+          </TabsContent>
+        )}
 
         {p.access !== "assigned" && s.id && (
           <TabsContent value="documents">

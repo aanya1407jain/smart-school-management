@@ -1,7 +1,9 @@
 // Atrium — end-to-end checks (demo tenant: Aster Academy) for auth, route guards and the six cross-module workflows.
 // Sign-in is real Convex Auth, so this needs a Convex deployment seeded with the demo accounts
 // (`npm run seed:demo`) and a build with NEXT_PUBLIC_CONVEX_URL pointing at it:
-//   npm run build && npm start   (in another terminal)  then  npx playwright install chromium && npm run test:e2e
+//   NEXT_PUBLIC_DEMO_DATA=1 npm run build && npm start   (the demo layer is off unless =1), then  npm run test:e2e
+// NOTE: written for the earlier login form (no School/Teacher/Student switch) and it writes data, so run it only
+// against a throwaway seeded deployment, never the shared dev one. The safe, no-login check is scripts/e2e-smoke.mjs.
 // Each scenario uses a fresh browser context, i.e. a freshly seeded (mock) domain dataset.
 import { chromium } from "playwright";
 import fs from "node:fs";

@@ -146,9 +146,46 @@ function DemoExamReport() {
 export function AcademicReport() {
   const { dataSource } = useSession();
   if (dataSource === "live") {
-    return <Card><EmptyState title="Academic trend not available yet" description="The exam-over-exam subject trend is not calculated for live school data yet. Use Examination performance for published results." /></Card>;
+    return <LiveAcademicReport />;
   }
   return <DemoAcademicReport />;
+}
+
+/** Live: each subject's average across this year's published exams. */
+function LiveAcademicReport() {
+  const trend = useSchoolQuery(api.examReports.academicTrend, {});
+  if (trend === undefined) return <Card className="p-6"><p className="text-sm text-ink-muted">Loading academic trend…</p></Card>;
+  if (trend.exams.length < 2) {
+    return <Card><EmptyState title="Not enough published exams yet" description={trend.exams.length === 1 ? "The trend appears once a second examination's results are published this year." : "The trend appears once examination results are published this year."} /></Card>;
+  }
+  const short = (name: string) => name.replace(/\s*Examination$/i, "");
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-ink-muted">Subject averages across this year&apos;s published examinations — one small chart per subject so every line stays readable.</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {trend.subjects.map((s) => {
+          const data = s.points.map((p, i) => ({ exam: short(trend.exams[i].name), value: p.average }));
+          const known = data.filter((d) => d.value !== null) as { exam: string; value: number }[];
+          const first = known[0];
+          const last = known[known.length - 1];
+          const description = known.length > 1 ? `${last.value >= first.value ? "+" : ""}${(last.value - first.value).toFixed(1)} pts since ${first.exam}` : known[0]?.exam ?? "No results";
+          return (
+            <ChartCard key={s.subjectId} title={s.subject} description={description} height={170}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="exam" {...axisProps} fontSize={11} />
+                  <YAxis domain={[0, 100]} {...axisProps} tickFormatter={pctTick} width={42} />
+                  <Tooltip content={<ChartTooltip format={(v) => `${v.toFixed(1)}%`} />} />
+                  <Line type="monotone" dataKey="value" name="Average" connectNulls stroke={CHART.single} strokeWidth={2} dot={{ r: 4, fill: CHART.single, stroke: "#fff", strokeWidth: 2 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function DemoAcademicReport() {

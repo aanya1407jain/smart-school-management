@@ -51,9 +51,11 @@ export function useFileUpload() {
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": file.type }, body: file });
       if (!res.ok) throw new Error("The upload did not complete. Please try again.");
       const { storageId } = (await res.json()) as { storageId: Id<"_storage"> };
-      const fileId = await register({ storageId, fileName: file.name, ...target });
+      const result = await register({ storageId, fileName: file.name, ...target });
+      // A wrong type or size comes back as a result (the server has already deleted the upload).
+      if (!result.ok) throw new Error(result.error);
       setStatus("done");
-      return fileId;
+      return result.fileId;
     } catch (e) {
       const message = e instanceof Error ? e.message : "The upload failed.";
       setStatus("error");

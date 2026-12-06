@@ -66,7 +66,7 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^convex\/(auth|auth\.config|users|memberships|schools|schoolModules|profile|audit|notifications|setup|http|notices|events|academicYearMaintenance|academics|teachers)\.ts$/, "core"],
   [/^convex\/(account|accounts|bulkAccounts|credentials|files|studentLoginMigration)\.ts$/, "core"],
   [/^convex\/(platform|platformPurge|leads|licence|site)\.ts$/, "core"], // platform console, trial/licence lifecycle, public website
-  [/^convex\/(students|studentReports|studentPortal|studentLifecycle|admissionRegister|imports|scholarNumberMaintenance|rollNumberMaintenance|tcVerification)\.ts$/, "students"],
+  [/^convex\/(students|studentReports|studentPortal|studentLifecycle|studentAchievements|admissionRegister|imports|scholarNumberMaintenance|rollNumberMaintenance|tcVerification)\.ts$/, "students"],
   [/^convex\/(attendance|attendanceReports|staff|staffCheckIn)\.ts$/, "attendance"],
   [/^convex\/(fees|feeReports|feeReminders)\.ts$/, "fees"],
   [/^convex\/(exams|examReports)\.ts$/, "examinations"],
@@ -118,10 +118,6 @@ export const FILE_RULES: readonly [RegExp, Owner][] = [
   [/^src\/features\/teachers\/my-classes\.tsx$/, "demo"], // demo My Classes
   [/^src\/features\/teachers\//, "core"],
   [/^src\/features\/dashboard\/(student|teacher)-dashboard\.tsx$/, "demo"], // demo dashboards
-  // Pre-split copy of the live teacher screens: every screen now lives in its module
-  // (timetable, homework, examinations, students, teachers) and nothing imports this
-  // file. Never shipped; delete it once the team agrees.
-  [/^src\/features\/teacher-live\/teacher-live\.tsx$/, "demo"],
   [/^src\/features\/(dashboard|reports)\//, "core"], // shells: module parts are contributions
   // ---------------------------------------------------------------- frontend: routes
   [/^src\/app\/(admin\/(students|promotions)|student\/(certificates|profile|notices|dashboard)|teacher\/(students|classes)|verify)(\/|$)/, "students"],
@@ -149,7 +145,7 @@ export const TABLE_OWNER: Record<string, TargetModule> = {
   bulkAccountJobs: "core", bulkAccountJobItems: "core", credentialOtps: "core",
   // students
   students: "students", enrollments: "students", rollNumberHistory: "students", guardians: "students", guardianLinks: "students",
-  admissionRegisterFields: "students", admissionRegisterValues: "students", transferCertificates: "students", promotionRuns: "students",
+  admissionRegisterFields: "students", admissionRegisterValues: "students", transferCertificates: "students", promotionRuns: "students", studentAchievements: "students",
   // attendance (incl. staff attendance & leave, D3)
   attendanceSessions: "attendance", attendanceRecords: "attendance", staffAttendance: "attendance", leaveRequests: "attendance",
   staffCheckInSettings: "attendance", staffCheckIns: "attendance", staffCheckInConsents: "attendance",
